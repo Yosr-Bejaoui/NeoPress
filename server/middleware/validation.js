@@ -9,7 +9,7 @@ export const handleValidationErrors = (req, res, next) => {
       errors: errors.array().map(error => ({
         field: error.path,
         message: error.msg,
-        value: error.value
+        value: /password/i.test(error.path) ? '[redacted]' : error.value
       }))
     });
   }
@@ -170,6 +170,25 @@ export const validateAdminLogin = [
       return true;
     }),
   
+  handleValidationErrors
+];
+
+export const validateAdminRegistration = [
+  body('fullName')
+    .trim()
+    .notEmpty()
+    .withMessage('Full name is required'),
+  body('email')
+    .trim()
+    .isEmail()
+    .withMessage('A valid email is required')
+    .normalizeEmail(),
+  body('password')
+    .isString()
+    .withMessage('Password must be a string')
+    .bail()
+    .isLength({ min: 12 })
+    .withMessage('Password must be at least 12 characters'),
   handleValidationErrors
 ];
 

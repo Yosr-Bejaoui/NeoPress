@@ -64,7 +64,7 @@ export const loginAdmin = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const jwtSecret = process.env.JWT_SECRET || (process.env.NODE_ENV !== 'production' ? 'insecure_dev_secret' : undefined);
+    const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret) {
       console.log('❌ JWT secret not configured');
       return res.status(500).json({ message: "JWT secret is not configured" });

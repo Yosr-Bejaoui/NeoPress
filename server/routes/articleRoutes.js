@@ -13,7 +13,10 @@ import {
   incrementViews,
   searchArticles
 } from "../controllers/articleController.js";
-import authMiddleware from "../middleware/authMiddleware.js";
+import authMiddleware, {
+  adminAuthMiddleware,
+  optionalAuthMiddleware
+} from "../middleware/authMiddleware.js";
 import { 
   validateArticle,
   validateArticleCreate,
@@ -22,7 +25,10 @@ import {
   validateObjectId, 
   validatePagination 
 } from "../middleware/validation.js";
-import { articleGenerationLimiter } from "../middleware/rateLimiter.js";
+import {
+  articleEngagementLimiter,
+  articleGenerationLimiter
+} from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -30,8 +36,9 @@ const router = express.Router();
 router.get("/test", (req, res) => res.json({ message: "Test route working" }));
 
 
-router.get("/", validatePagination, getArticles);
-router.get("/search", validatePagination, searchArticles);
+router.get("/admin", adminAuthMiddleware, validatePagination, getArticles);
+router.get("/", optionalAuthMiddleware, validatePagination, getArticles);
+router.get("/search", optionalAuthMiddleware, validatePagination, searchArticles);
 router.post("/", authMiddleware, validateArticleCreate, createArticle);
 
 
@@ -42,7 +49,7 @@ router.get("/region/:region", validatePagination, getArticlesByRegion);
 router.post("/generate", authMiddleware, articleGenerationLimiter, validateArticleGeneration, generateArticle);
 
 
-router.get("/:id", validateObjectId, getArticleById);
+router.get("/:id", optionalAuthMiddleware, validateObjectId, getArticleById);
 router.put("/:id", authMiddleware, validateObjectId, validateArticle, updateArticle);
 router.patch("/:id/status", 
   authMiddleware, 
@@ -50,8 +57,8 @@ router.patch("/:id/status",
   validateArticleStatus, 
   updateArticle
 );
-router.patch("/:id/views", validateObjectId, incrementViews);
-router.patch("/:id/engagement", validateObjectId, updateEngagement);
+router.patch("/:id/views", articleEngagementLimiter, validateObjectId, incrementViews);
+router.patch("/:id/engagement", articleEngagementLimiter, validateObjectId, updateEngagement);
 router.put("/:id/regenerate", authMiddleware, validateObjectId, validateArticleGeneration, regenerateArticle);
 router.delete("/:id", authMiddleware, validateObjectId, deleteArticle);
 

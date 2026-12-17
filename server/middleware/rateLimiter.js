@@ -56,3 +56,14 @@ export const articleGenerationLimiter = rateLimit({
   }
 });
 
+export const articleEngagementLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many article engagement updates from this IP. Try again later.'
+  }
+});
+

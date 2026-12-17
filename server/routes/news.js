@@ -7,8 +7,11 @@ import {
   getNewsByCategory,
   searchNews
 } from "../controllers/newsController.js";
+import { adminAuthMiddleware } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+router.use(adminAuthMiddleware);
 
 router.get("/health", async (req, res) => {
   const sources = {

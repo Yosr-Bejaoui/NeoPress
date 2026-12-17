@@ -1,6 +1,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { articleService, analyticsService, newsService } from '../services/api';
+import {
+  articleService,
+  analyticsService,
+  extractArticleList,
+  newsService
+} from '../services/api';
 
 
 export const useArticles = (filters = {}) => {
@@ -13,7 +18,11 @@ export const useArticles = (filters = {}) => {
       setLoading(true);
       setError(null);
       const data = await articleService.getArticles(filters);
-      setArticles(Array.isArray(data) ? data : data.articles || []);
+      const articleList = extractArticleList(data);
+      if (!Array.isArray(articleList)) {
+        throw new Error('Invalid data received from server');
+      }
+      setArticles(articleList);
     } catch (err) {
       setError(err.message);
       setArticles([]);

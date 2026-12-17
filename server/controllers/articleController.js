@@ -7,12 +7,17 @@ export const getArticles = async (req, res) => {
     console.log('📄 Fetching articles from database...');
     
    
-    const { category, region, status = 'all', limit } = req.query;
-
+    const { category, region, limit } = req.query;
+    const validStatuses = ['draft', 'pending', 'published', 'rejected', 'all', 'All'];
+    const requestedStatus =
+      typeof req.query.status === 'string' && validStatuses.includes(req.query.status)
+        ? req.query.status
+        : 'all';
+    const isAdmin = req.user?.role === 'admin';
+    const status = isAdmin ? requestedStatus : 'published';
     const filterQuery = {};
-    
 
-    if (status && status !== 'all' && status !== 'All') {
+    if (status !== 'all' && status !== 'All') {
       filterQuery.status = status;
     }
     
@@ -91,7 +96,11 @@ export const getArticleById = async (req, res) => {
     const { id } = req.params;
     console.log(`📄 Fetching article with ID: ${id}`);
     
-    const article = await Article.findById(id);
+    const articleQuery = { _id: id };
+    if (req.user?.role !== 'admin') {
+      articleQuery.status = 'published';
+    }
+    const article = await Article.findOne(articleQuery);
     
     if (!article) {
       return res.status(404).json({
@@ -100,10 +109,6 @@ export const getArticleById = async (req, res) => {
       });
     }
 
-   
-    await article.incrementViews();
-
-    
     const transformedArticle = {
       id: article._id.toString(),
       title: article.title,
@@ -147,7 +152,14 @@ export const getArticleById = async (req, res) => {
 
 export const searchArticles = async (req, res) => {
   try {
-    const { q: query, category, limit = 20, status = 'published', region } = req.query;
+    const { q: query, category, limit = 20, region } = req.query;
+    const validStatuses = ['draft', 'pending', 'published', 'rejected'];
+    const requestedStatus =
+      typeof req.query.status === 'string' && validStatuses.includes(req.query.status)
+        ? req.query.status
+        : 'published';
+    const status =
+      req.user?.role === 'admin' ? requestedStatus : 'published';
     
     console.log('🔍 Search request:', {
       query,
@@ -521,12 +533,35 @@ export const deleteArticle = async (req, res) => {
 export const updateEngagement = async (req, res) => {
   try {
     const { id } = req.params;
-    const { type, value = 1 } = req.body; 
-    
-    console.log(`Updating ${type} for article: ${id}`);
-    
-    const article = await Article.findById(id);
-    
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+    const allowedFields = new Set(['type', 'value']);
+    const { type, value = 1 } = body;
+
+    if (
+      Object.keys(body).some((field) => !allowedFields.has(field)) ||
+      !['likes', 'shares', 'comments', 'reactions'].includes(type) ||
+      value !== 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only a valid engagement type and an increment of 1 are allowed'
+      });
+    }
+
+    const increments = {
+      likes: { likes: 1 },
+      shares: { shares: 1 },
+      comments: { 'analytics.engagement.comments': 1 },
+      reactions: { 'analytics.engagement.reactions': 1 }
+    };
+    const article = await Article.findOneAndUpdate(
+      { _id: id, status: 'published' },
+      { $inc: increments[type] },
+      { new: true }
+    );
+
     if (!article) {
       return res.status(404).json({
         success: false,
@@ -534,30 +569,14 @@ export const updateEngagement = async (req, res) => {
       });
     }
 
-  
-    if (type === 'likes') {
-      article.likes += value;
-    } else if (type === 'shares') {
-      article.shares += value;
-    } else if (['comments', 'reactions'].includes(type)) {
-      await article.updateEngagement(type, value);
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid engagement type. Use: likes, shares, comments, or reactions"
-      });
-    }
-
-    await article.save();
-    
     res.json({
       success: true,
       message: `${type} updated successfully`,
       engagement: {
-        likes: article.likes,
-        shares: article.shares,
-        comments: article.analytics.engagement.comments,
-        reactions: article.analytics.engagement.reactions
+        likes: article.likes || 0,
+        shares: article.shares || 0,
+        comments: article.analytics?.engagement?.comments || 0,
+        reactions: article.analytics?.engagement?.reactions || 0
       }
     });
     
@@ -575,11 +594,24 @@ export const updateEngagement = async (req, res) => {
 export const incrementViews = async (req, res) => {
   try {
     const { id } = req.params;
-    const article = await Article.findById(id);
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+    if (Object.keys(body).length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'This endpoint does not accept request fields'
+      });
+    }
+
+    const article = await Article.findOneAndUpdate(
+      { _id: id, status: 'published' },
+      { $inc: { views: 1 } },
+      { new: true, projection: { views: 1 } }
+    );
     if (!article) {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
-    await article.incrementViews();
     return res.json({ success: true, views: article.views });
   } catch (err) {
     console.error('❌ Error incrementing views:', err);
