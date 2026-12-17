@@ -7,7 +7,7 @@ import ArticleCard from '../components/MainArticleCard';
 import { ArticleCardSkeleton } from '../components/LoadingSkeleton';
 import Footer from '../components/Footer';
 import ArticlePopup from '../components/ArticlePopup';
-import { articleService, searchService } from '../services/api';
+import { articleService, extractArticleList, searchService } from '../services/api';
 
 
 const debounce = (func, wait) => {
@@ -112,7 +112,7 @@ const MainView = () => {
           status: 'published'
         });
         
-        const articles = searchResults.articles || searchResults.data || searchResults;
+        const articles = extractArticleList(searchResults);
         if (Array.isArray(articles)) {
           setAllArticles(articles);
           setFilteredArticles(articles);
@@ -156,7 +156,7 @@ const MainView = () => {
           region: selectedRegion !== 'all' ? mapRegionToBackend(selectedRegion) : undefined
         });
         
-        const articles = response.articles || response.data || response;
+        const articles = extractArticleList(response);
         
         if (Array.isArray(articles)) {
           setAllArticles(articles);
@@ -317,6 +317,10 @@ const MainView = () => {
   const featuredArticle = filteredArticles.length > 0 ? filteredArticles[0] : null;
   const gridArticles = filteredArticles.slice(1);
   const displayArticles = gridArticles.slice(0, visibleCount);
+  const hasArticleFilters =
+    Boolean(searchQuery.trim()) ||
+    (selectedCategory !== 'All' && selectedCategory !== 'all') ||
+    selectedRegion !== 'all';
 
   if (error) {
     return (
@@ -453,9 +457,13 @@ const MainView = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">No articles found</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {hasArticleFilters ? 'No articles found' : 'No articles yet'}
+                </h3>
                 <p className="text-gray-600 mb-6">
-                  Try adjusting your search or explore different categories
+                  {hasArticleFilters
+                    ? 'Try adjusting your search or explore different categories'
+                    : 'There are no published articles yet. Check back soon.'}
                 </p>
                                  <button
                    onClick={() => {

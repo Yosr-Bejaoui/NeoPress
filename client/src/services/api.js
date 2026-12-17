@@ -1,19 +1,7 @@
 import axios from 'axios';
 
-// Determine the API base URL based on environment
 const getApiBaseUrl = () => {
-  // If explicitly set in environment, use it
-  if (process.env.REACT_APP_API_URL) {
-    return process.env.REACT_APP_API_URL;
-  }
-  
-  // In production (on Render), use relative path so it uses the same domain
-  if (process.env.NODE_ENV === 'production') {
-    return '/api';
-  }
-  
-  // Development fallback
-  return 'http://localhost:5001/api';
+  return process.env.REACT_APP_API_URL || '/api';
 };
 
 const api = axios.create({
@@ -32,6 +20,19 @@ console.log('[API CONFIG]', {
 
 api.interceptors.request.use(
   (config) => {
+    const isPublicArticleRead =
+      String(config.method || 'get').toLowerCase() === 'get' &&
+      ['/articles', '/articles/search'].includes(config.url?.split('?')[0]);
+    if (isPublicArticleRead) {
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Authorization');
+      } else {
+        delete config.headers.Authorization;
+        delete config.headers.authorization;
+      }
+      return config;
+    }
+
     const token = localStorage.getItem('authToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -61,24 +62,37 @@ api.interceptors.response.use(
   }
 );
 
+export const extractArticleList = (payload) => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.articles)) return payload.articles;
+  if (Array.isArray(payload?.data?.articles)) return payload.data.articles;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return null;
+};
+
+const buildArticleQueryParams = (params = {}) => ({
+  ...(params.status && params.status !== 'all' && { status: params.status }),
+  ...(params.category && params.category !== 'All' && { category: params.category }),
+  ...(params.region && params.region !== 'all' && { region: params.region }),
+  ...(params.limit && { limit: params.limit }),
+  ...(params.sort && { sort: params.sort })
+});
+
+const requestArticles = async (endpoint, params) => {
+  try {
+    const response = await api.get(endpoint, {
+      params: buildArticleQueryParams(params)
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || 'Failed to fetch articles');
+  }
+};
 
 export const articleService = {
-  getArticles: async (params = {}) => {
-    try {
-      const queryParams = {
-        ...(params.status && params.status !== 'all' && { status: params.status }),
-        ...(params.category && params.category !== 'All' && { category: params.category }),
-        ...(params.region && params.region !== 'all' && { region: params.region }),
-        ...(params.limit && { limit: params.limit }),
-        ...(params.sort && { sort: params.sort })
-      };
-      
-      const response = await api.get('/articles', { params: queryParams });
-      return response.data;
-    } catch (error) {
-      throw new Error(error.response?.data?.message || 'Failed to fetch articles');
-    }
-  },
+  getArticles: (params = {}) => requestArticles('/articles', params),
+
+  getAdminArticles: (params = {}) => requestArticles('/articles/admin', params),
 
   getArticleById: async (id) => {
     try {

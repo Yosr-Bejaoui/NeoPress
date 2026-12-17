@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "seed:admin": "node seed-admin.js --name \"Admin User\" --email admin@neopress.local --password Admin123!",
-    "seed:admin2": "node seed-admin.js --name \"Second Admin\" --email admin2@neopress.local --password Admin456!",
+    "seed:admin": "node seed-admin.js",
     "setup:db": "node setup-mongo.js",
     "create:indexes": "node -e \"import('./utils/database.js').then(m => m.createIndexes())\"",
     "health:check": "node -e \"import('./utils/database.js').then(m => m.checkDatabaseHealth()).then(console.log)\"",
@@ -15,6 +14,8 @@
     "check:models": "node scripts/checkModels.js",
     "fetch:feeds": "node scripts/fetchFeeds.js",
     "check:fetch": "node scripts/checkFetch.js",
+    "health:pipeline": "node scripts/pipelineHealth.js",
+    "export:titles": "node scripts/exportTitles.js",
     "logs": "tail -f logs/combined.log",
     "logs:error": "tail -f logs/error.log",
     "generate:ssl": "node scripts/generate-ssl-certs.js"

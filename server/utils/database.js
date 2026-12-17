@@ -3,65 +3,100 @@ import Article from '../models/Article.js';
 import Admin from '../models/Admin.js';
 import { logger } from '../middleware/errorHandler.js';
 
-export const createIndexes = async () => {
+const hasSameKeyPattern = (existingKey, expectedKey) => {
+  const existingEntries = Object.entries(existingKey || {});
+  const expectedEntries = Object.entries(expectedKey);
+  return (
+    existingEntries.length === expectedEntries.length &&
+    existingEntries.every(
+      ([key, value], index) =>
+        key === expectedEntries[index][0] && value === expectedEntries[index][1]
+    )
+  );
+};
+
+const ensureIndexes = async (collection, indexes) => {
+  let existingIndexes;
   try {
-    logger.info('Creating database indexes...');
-
-    try {
-      await Article.collection.dropIndexes();
-      logger.info('Dropped all existing indexes');
-    } catch (error) {
-      logger.warn('Error dropping indexes:', error.message);
+    existingIndexes = await collection.listIndexes().toArray();
+  } catch (error) {
+    if (error.code !== 26 && error.codeName !== 'NamespaceNotFound') {
+      throw error;
     }
+    existingIndexes = [];
+  }
 
-    await Article.collection.createIndex(
-      { title: 'text', content: 'text', tags: 'text' },
-      { 
+  for (const index of indexes) {
+    const isTextIndex = Object.values(index.fields).includes('text');
+    const exists = existingIndexes.some(
+      (existingIndex) =>
+        existingIndex.name === index.options.name ||
+        hasSameKeyPattern(existingIndex.key, index.fields) ||
+        (isTextIndex && existingIndex.textIndexVersion !== undefined)
+    );
+
+    if (exists) continue;
+
+    await collection.createIndex(index.fields, index.options);
+    existingIndexes.push({
+      name: index.options.name,
+      key: index.fields,
+      ...(isTextIndex ? { textIndexVersion: 3 } : {})
+    });
+    logger.info(`Created index: ${index.options.name}`);
+  }
+};
+
+export const createIndexes = async () => {
+  logger.info('Ensuring database indexes...');
+
+  const articleIndexes = [
+    {
+      fields: { title: 'text', content: 'text', tags: 'text' },
+      options: {
         name: 'article_text_search',
-        weights: {
-          title: 10,
-          content: 5,
-          tags: 3
-        },
+        weights: { title: 10, content: 5, tags: 3 },
         default_language: 'english',
         background: true
       }
-    );
-
-    const indexes = [
-      { fields: { category: 1, status: 1 }, options: { name: 'article_category_status' } },
-      { fields: { region: 1, status: 1 }, options: { name: 'article_region_status' } },
-      { fields: { category: 1, region: 1, status: 1 }, options: { name: 'article_category_region_status' } },
-      { fields: { createdAt: -1 }, options: { name: 'article_created_at' } },
-      { fields: { publishedAt: -1 }, options: { name: 'article_published_at' } },
-      { fields: { views: -1, likes: -1, shares: -1 }, options: { name: 'article_engagement_metrics' } },
-      { fields: { 'metadata.aiGenerated': 1 }, options: { name: 'article_ai_generated' } },
-      { fields: { 'metadata.aiProvider': 1 }, options: { name: 'article_ai_provider' } },
-      { fields: { status: 1, createdAt: -1 }, options: { name: 'article_status_created' } }
-    ];
-
-    for (const index of indexes) {
-      try {
-        await Article.collection.createIndex(index.fields, index.options);
-        logger.info(`Created index: ${index.options.name}`);
-      } catch (error) {
-        logger.warn(`Error creating index ${index.options.name}:`, error.message);
-      }
+    },
+    { fields: { category: 1, status: 1 }, options: { name: 'article_category_status' } },
+    { fields: { region: 1, status: 1 }, options: { name: 'article_region_status' } },
+    {
+      fields: { category: 1, region: 1, status: 1 },
+      options: { name: 'article_category_region_status' }
+    },
+    { fields: { createdAt: -1 }, options: { name: 'article_created_at' } },
+    { fields: { publishedAt: -1 }, options: { name: 'article_published_at' } },
+    {
+      fields: { views: -1, likes: -1, shares: -1 },
+      options: { name: 'article_engagement_metrics' }
+    },
+    {
+      fields: { 'metadata.aiGenerated': 1 },
+      options: { name: 'article_ai_generated' }
+    },
+    {
+      fields: { 'metadata.aiProvider': 1 },
+      options: { name: 'article_ai_provider' }
+    },
+    {
+      fields: { status: 1, createdAt: -1 },
+      options: { name: 'article_status_created' }
     }
+  ];
 
-    try {
-      await Admin.collection.createIndex({ email: 1 }, { unique: true });
-      await Admin.collection.createIndex({ isActive: 1 });
-      logger.info('Created admin indexes');
-    } catch (error) {
-      logger.warn('Error creating admin indexes:', error.message);
-    }
+  const adminIndexes = [
+    {
+      fields: { email: 1 },
+      options: { name: 'admin_email_unique', unique: true }
+    },
+    { fields: { isActive: 1 }, options: { name: 'admin_is_active' } }
+  ];
 
-    logger.info('✅ Database indexes created successfully');
-  } catch (error) {
-    logger.error('❌ Error creating database indexes:', error);
-
-  }
+  await ensureIndexes(Article.collection, articleIndexes);
+  await ensureIndexes(Admin.collection, adminIndexes);
+  logger.info('Database indexes ensured.');
 };
 
 

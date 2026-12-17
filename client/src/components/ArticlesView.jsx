@@ -8,6 +8,26 @@ import ArticleCard from './ArticleCard';
 import EditModal from './EditModal';
 import AnalyticsModal from './AnalyticsModal';
 
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+
+const getSafeExternalUrl = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+
+  try {
+    const url = new URL(value, window.location.href);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 class ArticlesView extends Component {
   constructor(props) {
     super(props);
@@ -59,7 +79,7 @@ class ArticlesView extends Component {
       
       console.log('Fetching articles from API...');
       
-      const response = await articleService.getArticles({ status: 'all' });
+      const response = await articleService.getAdminArticles({ status: 'all' });
       console.log('API Response:', response);
       
       let articlesData = [];
@@ -400,10 +420,20 @@ class ArticlesView extends Component {
   handleViewFull(article) {
     const newWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes');
     if (newWindow) {
+      const title = escapeHtml(article.title);
+      const status = escapeHtml(article.status);
+      const category = escapeHtml(article.category || 'General');
+      const date = escapeHtml(article.date);
+      const content = escapeHtml(
+        article.content || article.summary || 'No content available'
+      );
+      const sourceUrl = getSafeExternalUrl(article.sourceUrl);
+      const sourceName = escapeHtml(article.sourceName || 'Original Article');
+
       newWindow.document.write(`
         <html>
           <head>
-            <title>${article.title}</title>
+            <title>${title}</title>
             <style>
               body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
               .header { border-bottom: 2px solid #ccc; padding-bottom: 20px; margin-bottom: 20px; }
@@ -413,18 +443,18 @@ class ArticlesView extends Component {
           </head>
           <body>
             <div class="header">
-              <h1>${article.title}</h1>
+              <h1>${title}</h1>
               <div class="meta">
-                <span>Status: ${article.status}</span> | 
-                <span>Category: ${article.category || 'General'}</span> | 
-                <span>Date: ${article.date}</span>
+                <span>Status: ${status}</span> |
+                <span>Category: ${category}</span> |
+                <span>Date: ${date}</span>
               </div>
             </div>
             <div class="content">
-              ${article.content || article.summary || 'No content available'}
+              ${content}
             </div>
-            ${article.sourceUrl ? `<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ccc;">
-              <strong>Source:</strong> <a href="${article.sourceUrl}" target="_blank">${article.sourceName || 'Original Article'}</a>
+            ${sourceUrl ? `<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ccc;">
+              <strong>Source:</strong> <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceName}</a>
             </div>` : ''}
           </body>
         </html>

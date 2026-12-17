@@ -16,14 +16,9 @@ A modern, full-stack news platform that leverages AI to generate and manage news
 
 ## Test the Dashboard
 
-Want to explore the admin dashboard? Use these test credentials:
-
-**Admin Login:**
-- **Email:** `admin@neopress.com`
-- **Password:** `admin123`
+Admin access must be provisioned privately through the server environment; do not use committed sample credentials.
 
 Access the dashboard at: https://neopress-n4qq.onrender.com/login
-
 
 ## Tech Stack
 
@@ -74,7 +69,7 @@ Access the dashboard at: https://neopress-n4qq.onrender.com/login
 npm start          # Start production server
 npm run dev        # Start development server with nodemon
 npm run setup:db   # Setup MongoDB connection
-npm run seed:admin # Create admin user
+npm run seed:admin    # Seed administrator from DEFAULT_ADMIN_* environment variables
 npm run logs       # View application logs
 ```
 

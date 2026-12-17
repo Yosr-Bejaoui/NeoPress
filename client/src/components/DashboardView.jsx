@@ -156,7 +156,7 @@ const DashboardView = ({ setCurrentView }) => {
       
     
       const [articlesResult, analyticsResult, trendingResult] = await Promise.allSettled([
-        articleService.getArticles(),
+        articleService.getAdminArticles(),
         analyticsService.getDashboardStats(),
         analyticsService.getTrendingArticles(5)
       ]);

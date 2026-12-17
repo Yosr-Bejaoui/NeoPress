@@ -1,1 +1,21 @@
+# Environment files
+.env*
+!.env.example
+!**/.env.example
+
+# Dependencies
+node_modules/
+
+# Runtime logs and builds
+server/logs/
+client/build/
 server/tmp/
+
+# Certificates and private keys
+server/ssl/
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx

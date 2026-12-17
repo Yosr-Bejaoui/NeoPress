@@ -29,8 +29,11 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const requiredEnvVars = ['JWT_SECRET', 'MONGODB_URI', 'GEMINI_API_KEY'];
+const requiredEnvVars = ['JWT_SECRET', 'GEMINI_API_KEY'];
 const missingEnvVars = requiredEnvVars.filter(envVar => !process.env[envVar]);
+if (!process.env.MONGODB_URI && !process.env.MONGO_URI) {
+  missingEnvVars.push('MONGODB_URI or MONGO_URI');
+}
 
 if (missingEnvVars.length > 0) {
   logger.error(`Missing required environment variables: ${missingEnvVars.join(', ')}`);
