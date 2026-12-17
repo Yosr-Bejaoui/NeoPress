@@ -2,7 +2,7 @@ name: Fetch RSS feeds
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -17,10 +17,10 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
