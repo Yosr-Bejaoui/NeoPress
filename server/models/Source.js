@@ -18,6 +18,8 @@ const sourceSchema = new mongoose.Schema({
     enum: ['official', 'agency', 'outlet']
   },
   active: { type: Boolean, default: true },
+  summaryAllowed: { type: Boolean, default: false },
+  healthTrusted: { type: Boolean, default: false },
   lastFetchedAt: { type: Date, default: null },
   lastStatus: { type: String, enum: ['ok', 'error'], default: null },
   lastError: { type: String, default: null },

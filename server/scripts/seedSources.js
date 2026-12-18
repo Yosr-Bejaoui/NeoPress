@@ -36,9 +36,18 @@ const seedSources = async () => {
   await mongoose.connect(process.env.MONGODB_URI);
 
   for (const source of pendingSources) {
+    const sourceFields = { ...source };
+    delete sourceFields.summaryAllowed;
+    delete sourceFields.healthTrusted;
     const result = await Source.updateOne(
       { rssUrl: source.rssUrl },
-      { $set: source },
+      {
+        $set: sourceFields,
+        $setOnInsert: {
+          summaryAllowed: source.summaryAllowed ?? false,
+          healthTrusted: source.healthTrusted ?? false
+        }
+      },
       { upsert: true, runValidators: true }
     );
 

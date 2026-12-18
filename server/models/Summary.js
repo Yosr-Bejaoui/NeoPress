@@ -16,7 +16,17 @@ const summarySchema = new mongoose.Schema({
     default: 'pending'
   },
   model: { type: String, default: null },
-  createdAt: { type: Date, default: Date.now }
+  promptVersion: { type: String, default: null },
+  sourceItemIds: {
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FeedItem' }],
+    default: []
+  },
+  sourceHash: { type: String, default: null },
+  verified: { type: Boolean, default: false },
+  attempts: { type: Number, min: 0, default: 0 },
+  reason: { type: String, default: null },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: null }
 });
 
 summarySchema.index({ storyId: 1, language: 1 }, { unique: true });

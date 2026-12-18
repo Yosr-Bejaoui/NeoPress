@@ -19,6 +19,8 @@
     "embed:items": "node scripts/embedItems.js",
     "cluster:stories": "node scripts/clusterStories.js",
     "check:cluster": "node scripts/checkCluster.js",
+    "summarize:stories": "node scripts/summarizeStories.js",
+    "check:summary": "node scripts/checkSummary.js",
     "logs": "tail -f logs/combined.log",
     "logs:error": "tail -f logs/error.log",
     "generate:ssl": "node scripts/generate-ssl-certs.js"

@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 import {
   ALLOWED_CATEGORIES,
   ALLOWED_LANGUAGES,
-  ALLOWED_REGIONS
+  ALLOWED_REGIONS,
+  ALLOWED_STORY_TOPICS
 } from '../config/categories.js';
 
 const storySchema = new mongoose.Schema({
@@ -15,7 +16,14 @@ const storySchema = new mongoose.Schema({
   lastUpdatedAt: { type: Date, required: true, default: Date.now },
   itemCount: { type: Number, min: 0, default: 0 },
   sourceCount: { type: Number, min: 0, default: 0 },
-  cohesion: { type: Number, min: -1, max: 1, default: null }
+  cohesion: { type: Number, min: -1, max: 1, default: null },
+  topic: { type: String, enum: ALLOWED_STORY_TOPICS, default: null },
+  summaryMode: {
+    type: String,
+    enum: ['summary', 'headline_only'],
+    default: null
+  },
+  headlineOnlyReason: { type: String, default: null }
 });
 
 export default mongoose.model('Story', storySchema);
