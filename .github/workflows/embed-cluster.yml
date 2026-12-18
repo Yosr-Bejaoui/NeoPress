@@ -1,0 +1,33 @@
+name: Embed and cluster stories
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: embed-cluster
+  cancel-in-progress: false
+
+jobs:
+  embed-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      EMBED_MAX_PER_RUN: 200
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run embed:items
+        working-directory: server
+      - run: npm run cluster:stories -- --write
+        working-directory: server

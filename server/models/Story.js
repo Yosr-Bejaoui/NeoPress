@@ -10,10 +10,12 @@ const storySchema = new mongoose.Schema({
   region: { type: String, required: true, enum: ALLOWED_REGIONS },
   category: { type: String, required: true, enum: ALLOWED_CATEGORIES },
   language: { type: String, required: true, enum: ALLOWED_LANGUAGES },
+  languages: { type: [String], enum: ALLOWED_LANGUAGES, default: [] },
   firstSeenAt: { type: Date, required: true, default: Date.now },
   lastUpdatedAt: { type: Date, required: true, default: Date.now },
   itemCount: { type: Number, min: 0, default: 0 },
-  sourceCount: { type: Number, min: 0, default: 0 }
+  sourceCount: { type: Number, min: 0, default: 0 },
+  cohesion: { type: Number, min: -1, max: 1, default: null }
 });
 
 export default mongoose.model('Story', storySchema);

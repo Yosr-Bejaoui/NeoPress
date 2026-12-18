@@ -21,6 +21,9 @@ const feedItemSchema = new mongoose.Schema({
   region: { type: String, required: true, enum: ALLOWED_REGIONS },
   category: { type: String, required: true, enum: ALLOWED_CATEGORIES },
   fetchedAt: { type: Date, default: Date.now },
+  embedding: { type: [Number], default: undefined, select: false },
+  embeddingModel: { type: String, default: null },
+  embeddedAt: { type: Date, default: null },
   storyId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Story',

@@ -16,6 +16,9 @@
     "check:fetch": "node scripts/checkFetch.js",
     "health:pipeline": "node scripts/pipelineHealth.js",
     "export:titles": "node scripts/exportTitles.js",
+    "embed:items": "node scripts/embedItems.js",
+    "cluster:stories": "node scripts/clusterStories.js",
+    "check:cluster": "node scripts/checkCluster.js",
     "logs": "tail -f logs/combined.log",
     "logs:error": "tail -f logs/error.log",
     "generate:ssl": "node scripts/generate-ssl-certs.js"
@@ -25,6 +28,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@google/genai": "^3.11.1",
     "@google/generative-ai": "^0.24.1",
     "axios": "^1.11.0",
     "bcrypt": "^6.0.0",
@@ -37,6 +41,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.17.0",
     "mongoose": "^8.16.3",
+    "neopress": "file:..",
     "rss-parser": "^3.13.0",
     "winston": "^3.11.0"
   }
