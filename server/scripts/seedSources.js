@@ -12,6 +12,13 @@ const sourcesPath = fileURLToPath(
 );
 
 const seedSources = async () => {
+  const args = process.argv.slice(2);
+  const syncFlags = args.includes('--sync-flags');
+  const unknownArgs = args.filter((arg) => arg !== '--sync-flags');
+  if (unknownArgs.length > 0) {
+    throw new Error(`Unknown option: ${unknownArgs.join(', ')}`);
+  }
+
   const sources = JSON.parse(await readFile(sourcesPath, 'utf8'));
   if (!Array.isArray(sources)) {
     throw new TypeError('sources.json must contain an array');
@@ -34,6 +41,36 @@ const seedSources = async () => {
   }
 
   await mongoose.connect(process.env.MONGODB_URI);
+
+  if (syncFlags) {
+    for (const source of pendingSources) {
+      const result = await Source.updateOne(
+        { rssUrl: source.rssUrl },
+        {
+          $set: {
+            active: Boolean(source.active),
+            summaryAllowed: Boolean(source.summaryAllowed)
+          }
+        },
+        { runValidators: true }
+      );
+      if (result.matchedCount > 0) updated += 1;
+    }
+
+    const docs = await Source.find({})
+      .select('name active summaryAllowed')
+      .sort({ name: 1 })
+      .lean();
+    console.log(
+      `Source flag sync complete: ${updated} updated, ${skipped} skipped (TODO RSS URLs).`
+    );
+    for (const doc of docs) {
+      console.log(
+        `- ${doc.name}: active=${doc.active}, summaryAllowed=${doc.summaryAllowed}`
+      );
+    }
+    return;
+  }
 
   for (const source of pendingSources) {
     const sourceFields = { ...source };
