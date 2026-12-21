@@ -66,11 +66,22 @@ Access the dashboard at: https://neopress-n4qq.onrender.com/login
 
 #### Server
 ```bash
-npm start          # Start production server
-npm run dev        # Start development server with nodemon
-npm run setup:db   # Setup MongoDB connection
-npm run seed:admin    # Seed administrator from DEFAULT_ADMIN_* environment variables
-npm run logs       # View application logs
+npm start                          # Start production server
+npm run dev                        # Start development server with nodemon
+npm run setup:db                   # Setup MongoDB connection
+npm run seed:admin                 # Seed administrator from DEFAULT_ADMIN_* environment variables
+npm run seed:sources               # Seed RSS sources (use -- --sync-flags to sync active/summaryAllowed)
+npm run fetch:feeds                # Fetch RSS feeds into MongoDB
+npm run embed:items                # Generate embeddings for FeedItem documents
+npm run cluster:stories -- --write # Cluster related items into Story records
+npm run summarize:stories          # Generate & verify grounded summaries
+npm run build:site                 # Build static Arabic/French public site into site/dist
+npm run check:summary              # Run summary grounding & routing unit checks
+npm run check:site                 # Run offline static site fixture checks (incl. non-root base path)
+npm run digest:telegram -- --dry-run # Preview daily Tunisia Telegram digest (ar/fr)
+npm run check:freshness            # Verify newest FeedItem (<=3h) and Story (<=6h)
+npm run check:live -- <url>        # Verify deployed site HTTP 200 and no leaked tokens/data
+npm run logs                       # View application logs
 ```
 
 #### Client
@@ -101,23 +112,27 @@ flowchart LR
   Cluster --> Summarize["Summarize & verify"]
   Summarize --> Build["Build static site (site/dist)"]
   Build --> Deploy["Deploy (GitHub Pages)"]
+  Cluster --> Digest["Daily Telegram digest"]
+  Fetch --> Freshness["Freshness & failure alerts"]
 ```
 
 - **Fetch**: `.github/workflows/fetch-feeds.yml` runs `npm run fetch:feeds` to ingest new RSS items from active sources into MongoDB.
 - **Embed & Cluster**: `.github/workflows/embed-cluster.yml` runs `npm run embed:items` and `npm run cluster:stories -- --write` to group similar reports into multi-source `Story` records.
 - **Summarize**: `npm run summarize:stories` generates neutral Arabic/French summaries and verifies every claim against the source titles and snippets with deterministic checks and a verifier model.
-- **Build site**: `npm run build:site` generates static RTL Arabic and LTR French pages, section feeds, RSS, sitemap, and a minimal headline search index into `site/dist`.
-- **Deploy**: `.github/workflows/deploy-site.yml` is prepared (currently disabled) to publish `site/dist` to GitHub Pages once Pages is enabled in repository settings.
+- **Build site**: `npm run build:site` generates static RTL Arabic and LTR French pages, section feeds, `404.html`, RSS, sitemap, `robots.txt` (`SITE_NOINDEX` defaults to `true`), optional `CNAME` (`SITE_CNAME`), and a minimal headline search index into `site/dist`. Supports non-root project paths via `SITE_BASE_PATH`.
+- **Deploy**: `.github/workflows/deploy-site.yml` publishes `site/dist` to GitHub Pages after **Embed and cluster stories** succeeds (or via `workflow_dispatch`). See [docs/LAUNCH.md](docs/LAUNCH.md) for Pages setup, custom domain DNS records, HTTPS, and required secrets/variables.
+- **Telegram Digest**: `.github/workflows/digest-telegram.yml` runs daily at `17:00 UTC` (`18:00` Tunis) to post the top 8 Tunisia stories (min 3, default language `ar`) via `npm run digest:telegram`, skipping duplicates per `(dateKey, language)`.
+- **Alerts & Freshness**: All workflows send rate-limited failure alerts (max 1/workflow/hour) to `TELEGRAM_ALERT_CHAT_ID`. `.github/workflows/freshness.yml` runs every 3 hours (`20 */3 * * *`) to alert if the newest `FeedItem` exceeds 3h or the newest `Story` exceeds 6h.
 
 ## Content rules
 
 - **Summaries-only / link-out policy**: Public pages never republish full article bodies or RSS snippets (`snippet`). Every story links directly to the original source articles (`rel="noopener noreferrer"`).
-- **Source-terms gating (`summaryAllowed`)**: Each source defaults to `summaryAllowed: false`. Until a source's terms are reviewed and explicitly allowed, stories containing items from that source remain headline-only.
+- **Source-terms gating (`summaryAllowed`)**: Each source defaults to `summaryAllowed: false` (currently enabled only for Voice of America). Stories containing items from sources with `summaryAllowed: false` remain headline-only.
 - **Headline-only safety rules**:
   - Tunisian `politics` and `justice_security` stories are always headline-only.
   - `health` stories require trusted sources (`healthTrusted: true`).
   - Stories with cluster cohesion below `0.88` remain headline-only.
-  - Only verified summaries (`status: "ok"` and `verified: true`) passing all grounding checks (numbers, proper nouns/years, length, script, URLs, verifier) are rendered; everything else displays headline + "Read at the sources".
+  - Only verified summaries (`status: "ok"` and `verified: true`) passing all grounding checks (numbers, proper nouns/years, length, script, URLs, verifier) are rendered; everything else displays the headline, a `"Headline and links only"` label, `"Headline from <outlet>"` (earliest source), and `"Read at the sources"`.
 
 ## Performance Optimizations
 
