@@ -19,6 +19,10 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      ANALYTICS_SNIPPET_URL: ${{ secrets.ANALYTICS_SNIPPET_URL }}
+      ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
       EMBED_MAX_PER_RUN: 200
       SUMMARY_MAX_PER_RUN: 40
       SUMMARY_MAX_PER_DAY: 150
@@ -37,3 +41,10 @@ jobs:
         working-directory: server
       - run: npm run summarize:stories
         working-directory: server
+      - run: npm run build:site
+        working-directory: server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: site/dist
+          retention-days: 7

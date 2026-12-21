@@ -90,6 +90,35 @@ npm test           # Run tests
 - **Error Handling** with proper logging
 - **SQL Injection Protection** with Mongoose
 
+## How the pipeline works
+
+The automated news pipeline collects public RSS headlines, groups related reports into stories, optionally generates strictly grounded summaries, and builds a static Arabic/French public site (`site/dist`).
+
+```mermaid
+flowchart LR
+  Fetch["Fetch RSS feeds"] --> Embed["Embed items"]
+  Embed --> Cluster["Cluster into stories"]
+  Cluster --> Summarize["Summarize & verify"]
+  Summarize --> Build["Build static site (site/dist)"]
+  Build --> Deploy["Deploy (GitHub Pages)"]
+```
+
+- **Fetch**: `.github/workflows/fetch-feeds.yml` runs `npm run fetch:feeds` to ingest new RSS items from active sources into MongoDB.
+- **Embed & Cluster**: `.github/workflows/embed-cluster.yml` runs `npm run embed:items` and `npm run cluster:stories -- --write` to group similar reports into multi-source `Story` records.
+- **Summarize**: `npm run summarize:stories` generates neutral Arabic/French summaries and verifies every claim against the source titles and snippets with deterministic checks and a verifier model.
+- **Build site**: `npm run build:site` generates static RTL Arabic and LTR French pages, section feeds, RSS, sitemap, and a minimal headline search index into `site/dist`.
+- **Deploy**: `.github/workflows/deploy-site.yml` is prepared (currently disabled) to publish `site/dist` to GitHub Pages once Pages is enabled in repository settings.
+
+## Content rules
+
+- **Summaries-only / link-out policy**: Public pages never republish full article bodies or RSS snippets (`snippet`). Every story links directly to the original source articles (`rel="noopener noreferrer"`).
+- **Source-terms gating (`summaryAllowed`)**: Each source defaults to `summaryAllowed: false`. Until a source's terms are reviewed and explicitly allowed, stories containing items from that source remain headline-only.
+- **Headline-only safety rules**:
+  - Tunisian `politics` and `justice_security` stories are always headline-only.
+  - `health` stories require trusted sources (`healthTrusted: true`).
+  - Stories with cluster cohesion below `0.88` remain headline-only.
+  - Only verified summaries (`status: "ok"` and `verified: true`) passing all grounding checks (numbers, proper nouns/years, length, script, URLs, verifier) are rendered; everything else displays headline + "Read at the sources".
+
 ## Performance Optimizations
 
 - **Database Indexing** for faster queries

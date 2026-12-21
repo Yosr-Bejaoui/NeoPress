@@ -1,0 +1,56 @@
+name: Deploy public site to GitHub Pages
+
+# Prepared but NOT enabled for automatic Pages publishing until GitHub Pages
+# is configured in repository settings (Settings -> Pages -> Source: GitHub Actions).
+on:
+  workflow_run:
+    workflows: ['Embed and cluster stories']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ false && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+      ANALYTICS_SNIPPET_URL: ${{ secrets.ANALYTICS_SNIPPET_URL }}
+      ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run build:site
+        working-directory: server
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
