@@ -31,6 +31,8 @@ const I18N = {
     noResults: 'لا توجد نتائج مطابقة.',
     noStories: 'لا توجد قصص منشورة في هذا القسم خلال الأيام الخمسة الماضية.',
     readAtSources: 'اقرأ الخبر من مصادره',
+    headlineOnlyLabel: 'عنوان وروابط فقط',
+    headlineFrom: (outlet) => `العنوان من ${outlet}`,
     sourcesHeading: 'المصادر الأصلية',
     reportedBy: (n) =>
       n === 1 ? 'بحسب مصدر واحد' : n === 2 ? 'بحسب مصدرين' : `بحسب ${n} مصادر`,
@@ -55,9 +57,11 @@ const I18N = {
       'how-we-work': {
         title: 'كيف نعمل',
         body: [
-          'يجمع NeoPress عناوين الأخبار من خلاصات RSS عامة لمؤسسات إعلامية تونسية ودولية، ثم يربط التقارير المتشابهة في قصة واحدة.',
-          'لا نعيد نشر نصوص المقالات كاملة ولا نستخدم مقتطفات المصادر في الصفحات العامة. يعرض كل خبر رابطاً مباشراً إلى المصدر الأصلي.',
-          'تُعرض الملخصات الآلية فقط إذا كانت الحالة مؤكدة ومتحققاً منها آلياً ضد نصوص المصادر، وموافقة على قواعد الأمان وشروط المصدر. غير ذلك يُعرض العنوان فقط مع عبارة «اقرأ الخبر من مصادره».'
+          'يتم تجميع الأخبار في قصص مترابطة آلياً انطلاقاً من خلاصات RSS عامة لمؤسسات إعلامية تونسية ودولية.',
+          'تظهر الملخصات الآلية فقط للمصادر التي تسمح شروطها بذلك وبعد تحقق آلي صارم من مطابقتها لنصوص المصدر. أما بقية القصص فتعرض العناوين وروابط مباشرة إلى المصادر الأصلية فقط دون إعادة نشر أي مقتطفات.',
+          'لا يتضمن الموقع أي مقالات رأي أو تعليق تحريري؛ كل المحتوى وصفي ومحايد ومرتبط مباشرة بالمصدر الأصلي.',
+          'للإبلاغ عن أي خطأ في عنوان أو تصنيف أو رابط مصدر، يرجى استخدام صفحة «اتصل بنا والتصحيحات».',
+          'يمكن للناشرين والمؤسسات الإعلامية طلب إزالة أو تعديل عرض روابطهم في أي وقت عبر مراسلتنا.'
         ]
       },
       about: {
@@ -70,9 +74,9 @@ const I18N = {
       privacy: {
         title: 'سياسة الخصوصية',
         body: [
-          'لا نجمع حسابات مستخدمين أو بيانات شخصية لزوار الموقع العام، ولا نستخدم ملفات تعريف الارتباط الإعلانية.',
-          'في حال تفعيل إحصائيات الزيارات، تُستخدم أداة تحليلات تحترم الخصوصية ودون تتبّع فردي عبر المواقع.',
-          'عند مراسلتنا عبر البريد الإلكتروني لطلب تصحيح أو استفسار، نستخدم رسالتك للغرض الذي أرسلتها من أجله فقط.'
+          'لا ينشئ الموقع العام حسابات مستخدمين ولا يجمع بيانات شخصية للزوار ولا يستخدم ملفات تعريف الارتباط الإعلانية.',
+          'عند تفعيل أداة تحليلات الزيارات (إن وُجدت)، فهي أداة إحصاءات تحترم الخصوصية ولا تستخدم ملفات تعريف ارتباط (cookieless) أو تتبّعاً فردياً عبر المواقع.',
+          'عند مراسلتنا عبر البريد الإلكتروني لطلب تصحيح أو إزالة أو استفسار، نستخدم رسالتك للغرض الذي أرسلتها من أجله فقط.'
         ]
       },
       contact: {
@@ -100,6 +104,8 @@ const I18N = {
     noResults: 'Aucun résultat correspondant.',
     noStories: 'Aucune histoire publiée dans cette rubrique au cours des 5 derniers jours.',
     readAtSources: 'Lire chez les sources',
+    headlineOnlyLabel: 'Titre et liens uniquement',
+    headlineFrom: (outlet) => `Titre provenant de ${outlet}`,
     sourcesHeading: 'Sources originales',
     reportedBy: (n) => (n === 1 ? 'Relayé par 1 source' : `Relayé par ${n} sources`),
     backHome: 'Retour à l’accueil',
@@ -123,9 +129,11 @@ const I18N = {
       'how-we-work': {
         title: 'Comment nous travaillons',
         body: [
-          'NeoPress collecte les titres issus de flux RSS publics de médias tunisiens et internationaux, puis regroupe les articles portant sur un même événement.',
-          'Nous ne republions jamais le texte intégral ni les extraits (snippets) des sources sur les pages publiques. Chaque entrée renvoie directement vers la source originale.',
-          'Un résumé automatisé n’est affiché que s’il est au statut vérifié, conforme aux règles de sécurité éditoriales et autorisé par les conditions de la source. Dans tous les autres cas, seul le titre est affiché avec la mention « Lire chez les sources ».'
+          'Les articles issus de flux RSS publics de médias tunisiens et internationaux sont regroupés automatiquement en histoires thématiques.',
+          'Les résumés automatisés n’apparaissent que pour les sources qui l’autorisent et après vérification stricte. Les autres histoires affichent uniquement les titres et des liens directs vers les originaux, sans republier d’extraits.',
+          'Rien sur NeoPress n’est de l’opinion : aucun éditorial, aucun commentaire, uniquement des liens et des faits attribués aux sources.',
+          'Pour signaler une erreur de titre, de rubrique ou de lien, passez par la page « Contact et corrections ».',
+          'Tout éditeur ou média peut demander le retrait ou l’ajustement de ses liens à tout moment en nous écrivant.'
         ]
       },
       about: {
@@ -138,9 +146,9 @@ const I18N = {
       privacy: {
         title: 'Politique de confidentialité',
         body: [
-          'Le site public ne crée aucun compte utilisateur, ne collecte aucune donnée personnelle et n’utilise aucun cookie publicitaire.',
-          'Si la mesure d’audience est activée, elle repose sur un outil respectueux de la vie privée sans suivi inter-sites.',
-          'Les messages envoyés par e-mail pour une correction ou une demande sont utilisés uniquement pour y répondre.'
+          'Le site public ne propose aucun compte utilisateur, ne collecte aucune donnée personnelle et n’utilise aucun cookie publicitaire.',
+          'Lorsqu’un outil de mesure d’audience est configuré, il s’agit d’une solution respectueuse de la vie privée fonctionnant sans cookies (cookieless) et sans suivi inter-sites.',
+          'Les messages envoyés par e-mail pour une correction, une demande de retrait ou une question sont utilisés uniquement pour y répondre.'
         ]
       },
       contact: {
@@ -288,13 +296,16 @@ const renderLayout = ({
   basePath,
   bodyHtml,
   includeSearch = false,
-  analytics
+  analytics,
+  noindex = true
 }) => {
   const t = I18N[lang];
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} — ${t.tagline}`;
-  const canonicalUrl = `${siteUrl}${canonicalPath}`;
+  const canonicalUrl = `${siteUrl}${basePath}${canonicalPath.replace(/^\/+/, '')}`;
   const altLang = t.switchLang;
   const altUrl = `${basePath}${altPath.replace(/^\/+/, '')}`;
+  const altHrefAbs = `${siteUrl}${altUrl}`;
+  const rssAbs = `${siteUrl}${basePath}feed.xml`;
   const navItems = [
     { key: 'home', label: t.navHome, href: `${basePath}${lang}/` },
     { key: 'tunisia', label: t.navTunisia, href: `${basePath}${lang}/tunisia/` },
@@ -309,11 +320,12 @@ const renderLayout = ({
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${noindex ? '<meta name="robots" content="noindex">' : ''}
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description || t.tagline)}">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
-  <link rel="alternate" hreflang="${altLang}" href="${escapeHtml(`${siteUrl}${altPath}`)}">
-  <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE_NAME)} RSS" href="${escapeHtml(`${siteUrl}/feed.xml`)}">
+  <link rel="alternate" hreflang="${altLang}" href="${escapeHtml(altHrefAbs)}">
+  <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE_NAME)} RSS" href="${escapeHtml(rssAbs)}">
   <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}">
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description || t.tagline)}">
@@ -394,13 +406,20 @@ const renderStoryCard = (story, lang, basePath, { lead = false } = {}) => {
   const dateText = formatDate(story.lastUpdatedAt, lang);
   const sourceCount = story.sources.length || story.sourceCount || 0;
   const headingTag = lead ? 'h2' : 'h3';
+  const originOutlet = story.headlineOutlet || '';
 
   return `<article class="${lead ? 'lead-card' : 'story-card'}">
   <div class="meta">
     <span class="badge">${escapeHtml(categoryLabel(story, lang))}</span>
+    ${!summary ? `<span class="headline-only-badge">${escapeHtml(t.headlineOnlyLabel)}</span>` : ''}
     <time datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time>
   </div>
   <${headingTag}><a href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></${headingTag}>
+  ${
+    !summary && originOutlet
+      ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
+      : ''
+  }
   ${
     summary
       ? `<p class="summary-text">${escapeHtml(summary)}</p>`
@@ -445,6 +464,7 @@ const renderStoryDetailBody = (story, lang, basePath) => {
   const summary = verifiedSummaryText(story, lang);
   const dateIso = new Date(story.lastUpdatedAt).toISOString();
   const dateText = formatDate(story.lastUpdatedAt, lang);
+  const originOutlet = story.headlineOutlet || '';
   const sourceItemsHtml = story.sources
     .map((src) => {
       const safeUrl = safeExternalUrl(src.url);
@@ -465,10 +485,16 @@ const renderStoryDetailBody = (story, lang, basePath) => {
 <article class="story-detail">
   <div class="meta">
     <span class="badge">${escapeHtml(categoryLabel(story, lang))}</span>
+    ${!summary ? `<span class="headline-only-badge">${escapeHtml(t.headlineOnlyLabel)}</span>` : ''}
     <span>${escapeHtml(t.updated)}: <time datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time></span>
     <span class="source-count">${escapeHtml(t.reportedBy(story.sources.length || story.sourceCount || 0))}</span>
   </div>
   <h1>${escapeHtml(story.title)}</h1>
+  ${
+    !summary && originOutlet
+      ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
+      : ''
+  }
   <div class="summary-box">
     ${
       summary
@@ -516,11 +542,11 @@ const writeFile = (outDir, relPath, content) => {
   return fullPath;
 };
 
-const buildSitemap = (siteUrl, routes) => {
+const buildSitemap = (siteUrl, basePath, routes) => {
   const urls = routes
     .map(
       (route) =>
-        `  <url><loc>${escapeXml(`${siteUrl}${route}`)}</loc></url>`
+        `  <url><loc>${escapeXml(`${siteUrl}${basePath}${route.replace(/^\/+/, '')}`)}</loc></url>`
     )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -530,11 +556,11 @@ ${urls}
 `;
 };
 
-const buildRss = (siteUrl, stories) => {
+const buildRss = (siteUrl, basePath, stories) => {
   const items = stories
     .slice(0, 50)
     .map((story) => {
-      const link = `${siteUrl}/ar/story/${story.publicId}/`;
+      const link = `${siteUrl}${basePath}ar/story/${story.publicId}/`;
       const pubDate = new Date(story.lastUpdatedAt).toUTCString();
       return `    <item>
       <title>${escapeXml(story.title)}</title>
@@ -549,7 +575,7 @@ const buildRss = (siteUrl, stories) => {
 <rss version="2.0">
   <channel>
     <title>${escapeXml(SITE_NAME)}</title>
-    <link>${escapeXml(`${siteUrl}/ar/`)}</link>
+    <link>${escapeXml(`${siteUrl}${basePath}ar/`)}</link>
     <description>${escapeXml(I18N.ar.tagline)}</description>
     <language>ar</language>
 ${items}
@@ -558,8 +584,53 @@ ${items}
 `;
 };
 
-const buildRobotsTxt = (siteUrl) =>
-  `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`;
+const buildRobotsTxt = (siteUrl, basePath, noindex) =>
+  noindex
+    ? `User-agent: *\nDisallow: /\n`
+    : `User-agent: *\nAllow: /\nSitemap: ${siteUrl}${basePath}sitemap.xml\n`;
+
+const build404Html = (basePath, noindex) => `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${noindex ? '<meta name="robots" content="noindex">' : ''}
+  <title>404 | ${escapeHtml(SITE_NAME)}</title>
+  <link rel="stylesheet" href="${escapeHtml(`${basePath}styles.css`)}">
+</head>
+<body>
+  <main class="container" style="padding-block: 4rem; text-align: center;">
+    <article class="prose" style="margin-inline: auto;">
+      <h1>404</h1>
+      <p>الصفحة غير موجودة.</p>
+      <p lang="fr" dir="ltr">Cette page n’existe pas.</p>
+      <p>
+        <a href="${escapeHtml(`${basePath}ar/`)}">العودة إلى الرئيسية</a>
+        &nbsp;·&nbsp;
+        <a href="${escapeHtml(`${basePath}fr/`)}" lang="fr">Retour à l’accueil</a>
+      </p>
+    </article>
+  </main>
+</body>
+</html>
+`;
+
+const findHeadlineOutlet = (sources) => {
+  if (!Array.isArray(sources) || sources.length === 0) return '';
+  const withDates = sources
+    .map((src, idx) => {
+      const ts = src.publishedAt ? new Date(src.publishedAt).getTime() : Number.NaN;
+      return {
+        outletName: String(src.outletName || '').trim(),
+        ts: Number.isFinite(ts) ? ts : Number.POSITIVE_INFINITY,
+        idx
+      };
+    })
+    .filter((entry) => entry.outletName);
+  if (withDates.length === 0) return '';
+  withDates.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
+  return withDates[0].outletName;
+};
 
 export const normalizeStories = (rawStories, now = Date.now()) => {
   const cutoff = now - FIVE_DAYS_MS;
@@ -585,8 +656,10 @@ export const normalizeStories = (rawStories, now = Date.now()) => {
         outletName: String(src.outletName || '').trim() || 'Source',
         title: String(src.title || '').trim(),
         language: String(src.language || '').trim(),
-        url: safeExternalUrl(src.url)
+        url: safeExternalUrl(src.url),
+        publishedAt: src.publishedAt ? new Date(src.publishedAt).toISOString() : null
       })),
+      headlineOutlet: findHeadlineOutlet(story.sources),
       summaries: {
         ar:
           story.summaries?.ar &&
@@ -615,7 +688,15 @@ export const normalizeStories = (rawStories, now = Date.now()) => {
 export const buildSite = (rawStories, options = {}) => {
   const outDir = options.outDir || defaultOutDir;
   const siteUrl = normalizeBaseUrl(options.siteUrl || process.env.SITE_URL);
-  const basePath = options.basePath ? `/${options.basePath.replace(/^\/+|\/+$/g, '')}/` : '/';
+  const rawBasePath = options.basePath ?? process.env.SITE_BASE_PATH ?? '';
+  const cleanBasePath = String(rawBasePath).trim().replace(/^\/+|\/+$/g, '');
+  const basePath = cleanBasePath ? `/${cleanBasePath}/` : '/';
+  const rawNoindex = options.noindex ?? process.env.SITE_NOINDEX;
+  const noindex =
+    rawNoindex === undefined || rawNoindex === ''
+      ? true
+      : String(rawNoindex).toLowerCase() !== 'false';
+  const cname = String(options.cname ?? process.env.SITE_CNAME ?? '').trim();
   const contactEmail = options.contactEmail ?? process.env.CONTACT_EMAIL ?? '';
   const analytics = {
     analyticsSnippetUrl:
@@ -652,7 +733,8 @@ export const buildSite = (rawStories, options = {}) => {
       basePath,
       bodyHtml: renderListingBody(stories, lang, basePath),
       includeSearch: true,
-      analytics
+      analytics,
+      noindex
     });
     writeFile(outDir, `${lang}/index.html`, homeHtml);
     sitemapRoutes.push(`/${lang}/`);
@@ -684,7 +766,8 @@ export const buildSite = (rawStories, options = {}) => {
         basePath,
         bodyHtml: renderListingBody(sectionStories, lang, basePath, sectionLabel),
         includeSearch: true,
-        analytics
+        analytics,
+        noindex
       });
       writeFile(outDir, `${lang}/${section}/index.html`, html);
       sitemapRoutes.push(`/${lang}/${section}/`);
@@ -705,7 +788,8 @@ export const buildSite = (rawStories, options = {}) => {
         basePath,
         bodyHtml: renderStaticPageBody(pageKey, lang, contactEmail),
         includeSearch: false,
-        analytics
+        analytics,
+        noindex
       });
       writeFile(outDir, `${lang}/${pageKey}/index.html`, html);
       sitemapRoutes.push(`/${lang}/${pageKey}/`);
@@ -726,7 +810,8 @@ export const buildSite = (rawStories, options = {}) => {
         basePath,
         bodyHtml: renderStoryDetailBody(story, lang, basePath),
         includeSearch: false,
-        analytics
+        analytics,
+        noindex
       });
       writeFile(outDir, `${lang}/story/${story.publicId}/index.html`, html);
       sitemapRoutes.push(`/${lang}/story/${story.publicId}/`);
@@ -742,11 +827,15 @@ export const buildSite = (rawStories, options = {}) => {
     writeFile(outDir, `search-${lang}.json`, JSON.stringify(searchIndex));
   }
 
-  writeFile(outDir, 'sitemap.xml', buildSitemap(siteUrl, sitemapRoutes));
-  writeFile(outDir, 'robots.txt', buildRobotsTxt(siteUrl));
-  writeFile(outDir, 'feed.xml', buildRss(siteUrl, stories));
+  writeFile(outDir, 'sitemap.xml', buildSitemap(siteUrl, basePath, sitemapRoutes));
+  writeFile(outDir, 'robots.txt', buildRobotsTxt(siteUrl, basePath, noindex));
+  writeFile(outDir, 'feed.xml', buildRss(siteUrl, basePath, stories));
+  writeFile(outDir, '404.html', build404Html(basePath, noindex));
+  if (cname) {
+    writeFile(outDir, 'CNAME', `${cname}\n`);
+  }
 
-  return { outDir, pageCount, storyCount: stories.length };
+  return { outDir, pageCount, storyCount: stories.length, basePath, noindex };
 };
 
 const directorySizeBytes = (dir) => {
@@ -819,7 +908,8 @@ const loadFromMongo = async () => {
         outletName: sourceNames.get(String(item.sourceId)) || 'Source',
         title: item.title,
         language: item.language,
-        url: item.url
+        url: item.url,
+        publishedAt: item.publishedAt || null
       });
       itemsByStory.set(key, list);
     }
@@ -864,6 +954,8 @@ if (isDirectRun) {
     outDir: process.env.SITE_OUT_DIR || defaultOutDir,
     siteUrl: process.env.SITE_URL,
     basePath: process.env.SITE_BASE_PATH,
+    noindex: process.env.SITE_NOINDEX,
+    cname: process.env.SITE_CNAME,
     contactEmail: process.env.CONTACT_EMAIL,
     analyticsSnippetUrl: process.env.ANALYTICS_SNIPPET_URL,
     analyticsDomain: process.env.ANALYTICS_DOMAIN

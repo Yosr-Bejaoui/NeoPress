@@ -21,14 +21,16 @@ const fixtureStories = [
         title: 'Le secteur tech progresse en Tunisie',
         language: 'fr',
         url: 'https://example.org/a1',
-        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_1'
+        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_1',
+        publishedAt: new Date(now - 3 * 60 * 60 * 1000).toISOString()
       },
       {
         outletName: 'Mosaïque FM',
         title: 'نمو قطاع التكنولوجيا في تونس',
         language: 'ar',
         url: 'https://example.org/a2',
-        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_2'
+        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_2',
+        publishedAt: new Date(now - 2 * 60 * 60 * 1000).toISOString()
       }
     ],
     summaries: {
@@ -52,17 +54,19 @@ const fixtureStories = [
     lastUpdatedAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
     sources: [
       {
-        outletName: 'Business News',
+        outletName: 'Later Outlet',
         title: 'Débat budgétaire à Tunis',
         language: 'fr',
         url: 'https://example.org/b1',
-        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_3'
+        snippet: 'SECRET_SNIPPET_MUST_NOT_APPEAR_3',
+        publishedAt: new Date(now - 4 * 60 * 60 * 1000).toISOString()
       },
       {
         outletName: 'Kapitalis',
         title: 'Budget 2027 en discussion',
         language: 'fr',
-        url: 'https://example.org/b2'
+        url: 'https://example.org/b2',
+        publishedAt: new Date(now - 8 * 60 * 60 * 1000).toISOString()
       }
     ],
     summaries: {
@@ -179,14 +183,63 @@ try {
     }
   }
 
-  // Verify RSS, sitemap, robots
-  assert.ok(fs.readFileSync(path.join(tempDir, 'sitemap.xml'), 'utf8').includes('<urlset'));
-  assert.ok(fs.readFileSync(path.join(tempDir, 'robots.txt'), 'utf8').includes('Sitemap:'));
-  assert.ok(fs.readFileSync(path.join(tempDir, 'feed.xml'), 'utf8').includes('<rss'));
+  // Verify default noindex=true, headline-only label, earliest headline outlet, and 404.html
+  assert.ok(arHome.includes('<meta name="robots" content="noindex">'));
+  assert.ok(frHome.includes('<meta name="robots" content="noindex">'));
+  assert.ok(arHome.includes('عنوان وروابط فقط'));
+  assert.ok(frHome.includes('Titre et liens uniquement'));
+  assert.ok(frHome.includes('Titre provenant de Kapitalis'));
+  assert.ok(arHome.includes('العنوان من Kapitalis'));
+  assert.ok(!frHome.includes('Titre provenant de Later Outlet'));
+  assert.ok(fs.readFileSync(path.join(tempDir, 'robots.txt'), 'utf8').includes('Disallow: /'));
+  assert.ok(fs.existsSync(path.join(tempDir, '404.html')));
+
+  // Verify How we work & Privacy copy
+  const howAr = fs.readFileSync(path.join(tempDir, 'ar', 'how-we-work', 'index.html'), 'utf8');
+  const howFr = fs.readFileSync(path.join(tempDir, 'fr', 'how-we-work', 'index.html'), 'utf8');
+  assert.ok(howAr.includes('إزالة'));
+  assert.ok(howFr.includes('retrait'));
+  assert.ok(howFr.includes('opinion'));
+  const privFr = fs.readFileSync(path.join(tempDir, 'fr', 'privacy', 'index.html'), 'utf8');
+  assert.ok(privFr.includes('cookieless'));
 
   // Verify contact page mailto
   const contactAr = fs.readFileSync(path.join(tempDir, 'ar', 'contact', 'index.html'), 'utf8');
   assert.ok(contactAr.includes('mailto:corrections@neopress.test'));
+
+  // Second build: non-root SITE_BASE_PATH, SITE_NOINDEX=false, SITE_CNAME
+  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'neopress-site-base-'));
+  try {
+    buildSite(fixtureStories, {
+      outDir: projectDir,
+      siteUrl: 'https://user.github.io',
+      basePath: '/NeoPress/',
+      noindex: 'false',
+      cname: 'news.example.com',
+      contactEmail: 'corrections@neopress.test',
+      now
+    });
+    const projAr = fs.readFileSync(path.join(projectDir, 'ar', 'index.html'), 'utf8');
+    assert.ok(!projAr.includes('name="robots" content="noindex"'));
+    assert.ok(projAr.includes('href="/NeoPress/styles.css"'));
+    assert.ok(projAr.includes('href="/NeoPress/ar/tunisia/"'));
+    assert.ok(projAr.includes('href="https://user.github.io/NeoPress/ar/"'));
+    assert.ok(projAr.includes('"/NeoPress/search-ar.json"'));
+    assert.ok(projAr.includes('"/NeoPress/ar/story/"'));
+    const projSitemap = fs.readFileSync(path.join(projectDir, 'sitemap.xml'), 'utf8');
+    assert.ok(projSitemap.includes('https://user.github.io/NeoPress/ar/'));
+    const projRss = fs.readFileSync(path.join(projectDir, 'feed.xml'), 'utf8');
+    assert.ok(projRss.includes('https://user.github.io/NeoPress/ar/story/'));
+    const projRobots = fs.readFileSync(path.join(projectDir, 'robots.txt'), 'utf8');
+    assert.ok(projRobots.includes('Allow: /'));
+    assert.ok(projRobots.includes('Sitemap: https://user.github.io/NeoPress/sitemap.xml'));
+    const proj404 = fs.readFileSync(path.join(projectDir, '404.html'), 'utf8');
+    assert.ok(proj404.includes('href="/NeoPress/styles.css"'));
+    const projCname = fs.readFileSync(path.join(projectDir, 'CNAME'), 'utf8').trim();
+    assert.equal(projCname, 'news.example.com');
+  } finally {
+    fs.rmSync(projectDir, { recursive: true, force: true });
+  }
 
   console.log(`Site offline check passed: pages=${result.pageCount}, stories=${result.storyCount}, files=${allFiles.length}.`);
 } finally {
