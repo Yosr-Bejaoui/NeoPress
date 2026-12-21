@@ -44,6 +44,13 @@ assert.equal(
   ).passed,
   true
 );
+assert.equal(
+  checkProperNounAndYearGrounding(
+    "L'Agence a sanctionné l'Olympique de Marseille.",
+    "L'Agence internationale a sanctionné l'Olympique de Marseille."
+  ).passed,
+  true
+);
 
 assert.equal(checkScript('أعلنت الوزارة عن القرار اليوم.', 'ar').passed, true);
 assert.equal(checkScript('Le ministère annonce la décision.', 'fr').passed, true);

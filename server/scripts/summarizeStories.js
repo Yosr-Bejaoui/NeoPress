@@ -300,7 +300,7 @@ const saveStoryRouting = async (story, topic, outcomes) => {
   );
 };
 
-const evaluateLanguage = async (client, entry, language, promptItems) => {
+const evaluateLanguage = async (client, entry, language, promptItems, { ignoreSourceTerms = false } = {}) => {
   const generated = await generateJson(
     client,
     summaryPrompt(promptItems, language),
@@ -334,9 +334,10 @@ const evaluateLanguage = async (client, entry, language, promptItems) => {
     checks.passed = false;
     if (!checks.reason) checks.reason = `verifier: ${verifierError}`;
   }
-  const sources = entry.items.map(
-    (item) => entry.sourcesById.get(String(item.sourceId)) || {}
-  );
+  const sources = entry.items.map((item) => {
+    const src = entry.sourcesById.get(String(item.sourceId)) || {};
+    return ignoreSourceTerms ? { ...src, summaryAllowed: true } : src;
+  });
   const routing = decideSummaryRouting({
     topic,
     region: entry.story.region,
@@ -425,10 +426,12 @@ const describeCheck = (check) =>
 const runPreview = async (client, entries, outputPath, options) => {
   const selected = options.storyId
     ? entries.slice(0, 1)
-    : selectedPreviewStories(entries, options.limit ?? 30);
+    : selectedPreviewStories(entries, options.limit ?? 40);
   const sections = [
     `Model: ${SUMMARY_MODEL}`,
+    `Prompt version: ${SUMMARY_PROMPT_VERSION}`,
     `Preview stories selected: ${selected.length}`,
+    'Source-terms gating: DISABLED (preview only)',
     'Database writes: none',
     ''
   ];
@@ -436,8 +439,20 @@ const runPreview = async (client, entries, outputPath, options) => {
   let headlineOnlyStories = 0;
   let languageOk = 0;
   let languageHeadlineOnly = 0;
+  let groundingPassed = 0;
+  let groundingFailed = 0;
   let failed = 0;
   const reasons = new Map();
+  const groundingFailureCounts = {
+    'number mismatch': 0,
+    'proper noun': 0,
+    verifier: 0,
+    length: 0,
+    script: 0,
+    empty: 0,
+    urls: 0
+  };
+  const worstFailures = [];
 
   for (const [index, entry] of selected.entries()) {
     const promptItems = sourceItemsForPrompt(entry.items);
@@ -455,17 +470,69 @@ const runPreview = async (client, entries, outputPath, options) => {
     const outcomes = [];
     for (const language of languages) {
       try {
-        const result = await evaluateLanguage(client, entry, language, promptItems);
+        const result = await evaluateLanguage(client, entry, language, promptItems, {
+          ignoreSourceTerms: true
+        });
         storyTopic ||= result.topic;
         const mode = result.mode;
         const reason = result.reason;
         if (result.verifierError) failed += 1;
+        const isEmpty = !String(result.summary ?? '').trim();
+        if (result.checks.passed && !isEmpty) {
+          groundingPassed += 1;
+        } else {
+          groundingFailed += 1;
+          const failedNames = [];
+          if (isEmpty) {
+            groundingFailureCounts.empty += 1;
+            failedNames.push('empty');
+          }
+          if (!result.checks.numbers.passed) {
+            groundingFailureCounts['number mismatch'] += 1;
+            failedNames.push(`number mismatch (${result.checks.numbers.token || 'unknown'})`);
+          }
+          if (!result.checks.properNounsAndYears.passed) {
+            groundingFailureCounts['proper noun'] += 1;
+            failedNames.push(`proper noun (${result.checks.properNounsAndYears.token || 'unknown'})`);
+          }
+          if (!result.checks.verifier.passed) {
+            groundingFailureCounts.verifier += 1;
+            failedNames.push(`verifier (${result.checks.verifier.reason || 'failed'})`);
+          }
+          if (!result.checks.length.passed) {
+            groundingFailureCounts.length += 1;
+            failedNames.push(`length (${result.checks.length.reason || 'failed'})`);
+          }
+          if (!result.checks.script.passed) {
+            groundingFailureCounts.script += 1;
+            failedNames.push(`script (${result.checks.script.reason || 'failed'})`);
+          }
+          if (!result.checks.urls.passed) {
+            groundingFailureCounts.urls += 1;
+            failedNames.push('urls');
+          }
+          const severity =
+            failedNames.length * 10 +
+            (Array.isArray(result.verifier?.unsupported_claims)
+              ? result.verifier.unsupported_claims.length
+              : 0) +
+            (!result.checks.numbers.passed ? 5 : 0) +
+            (!result.checks.properNounsAndYears.passed ? 4 : 0);
+          worstFailures.push({
+            storyTitle: entry.story.title,
+            language,
+            severity,
+            failedNames,
+            summary: result.summary || '(empty)',
+            promptItems
+          });
+        }
         sections.push(
           `Language: ${language}`,
           `Topic: ${result.topic}`,
           `Generated summary: ${result.summary || '(empty)'}`,
           `Checks: numbers=${describeCheck(result.checks.numbers)}; properNounsAndYears=${describeCheck(result.checks.properNounsAndYears)}; verifier=${describeCheck(result.checks.verifier)}; length=${describeCheck(result.checks.length)}; urls=${describeCheck(result.checks.urls)}; script=${describeCheck(result.checks.script)}`,
-          `Real-run routing: ${mode}${reason ? ` (${reason})` : ''}`,
+          `Preview routing (no source-terms gate): ${mode}${reason ? ` (${reason})` : ''}`,
           ''
         );
         outcomes.push({ mode, reason });
@@ -473,6 +540,7 @@ const runPreview = async (client, entries, outputPath, options) => {
         else languageHeadlineOnly += 1;
       } catch (error) {
         failed += 1;
+        groundingFailed += 1;
         languageHeadlineOnly += 1;
         const status = httpStatus(error);
         const reason = status
@@ -482,7 +550,7 @@ const runPreview = async (client, entries, outputPath, options) => {
           `Language: ${language}`,
           `Generated summary: unavailable`,
           `Checks: numbers=NOT RUN; properNounsAndYears=NOT RUN; verifier=FAIL (${reason}); length=NOT RUN; urls=NOT RUN; script=NOT RUN`,
-          `Real-run routing: headline_only (${reason})`,
+          `Preview routing (no source-terms gate): headline_only (${reason})`,
           ''
         );
         outcomes.push({ mode: 'headline_only', reason });
@@ -514,23 +582,46 @@ const runPreview = async (client, entries, outputPath, options) => {
     sections.push(`Story topic: ${storyTopic || entry.story.topic || 'unclassified'}`, '');
   }
 
+  worstFailures.sort((a, b) => b.severity - a.severity);
+  const top5Worst = worstFailures.slice(0, 5);
+
   sections.push(
     '## Preview totals',
+    `Prompt version: ${SUMMARY_PROMPT_VERSION}`,
     `Summary-mode stories: ${okStories}`,
     `Headline-only stories: ${headlineOnlyStories}`,
     `Summary-mode language results: ${languageOk}`,
     `Headline-only language results: ${languageHeadlineOnly}`,
+    `Grounding check passed (language results): ${groundingPassed}`,
+    `Grounding check failed (language results): ${groundingFailed}`,
     `Model/verifier failures: ${failed}`,
+    'Grounding failure reasons:',
+    ...Object.entries(groundingFailureCounts).map(([key, count]) => `- ${key}: ${count}`),
     'Headline-only reasons:',
     ...(reasons.size
       ? [...reasons.entries()].map(([reason, count]) => `- ${reason}: ${count}`)
-      : ['- None'])
+      : ['- None']),
+    '',
+    '## 5 worst failures'
   );
+  for (const [idx, item] of top5Worst.entries()) {
+    sections.push(
+      `### Failure ${idx + 1}: ${item.storyTitle} [${item.language}]`,
+      `Failing checks: ${item.failedNames.join(', ')}`,
+      `Summary: ${item.summary}`,
+      'Source snippets:'
+    );
+    for (const src of item.promptItems) {
+      sections.push(`- ${src.title} :: ${src.snippet}`);
+    }
+    sections.push('');
+  }
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, `${sections.join('\n')}\n`, 'utf8');
   console.log(
-    `Preview complete: stories=${selected.length}, okStories=${okStories}, headlineOnlyStories=${headlineOnlyStories}, languageOk=${languageOk}, languageHeadlineOnly=${languageHeadlineOnly}, failed=${failed}.`
+    `Preview complete: stories=${selected.length}, okStories=${okStories}, headlineOnlyStories=${headlineOnlyStories}, groundingPassed=${groundingPassed}, groundingFailed=${groundingFailed}, failed=${failed}.`
   );
+  console.log(`Grounding failure counts: ${JSON.stringify(groundingFailureCounts)}`);
   for (const [reason, count] of reasons) {
     console.log(`Preview headline-only reason: ${reason} (${count}).`);
   }

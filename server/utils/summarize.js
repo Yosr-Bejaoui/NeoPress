@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ALLOWED_LANGUAGES, ALLOWED_STORY_TOPICS } from '../config/categories.js';
 
 export const SUMMARY_MODEL = 'gemini-3.1-flash-lite';
-export const SUMMARY_PROMPT_VERSION = 'stage4-v1';
+export const SUMMARY_PROMPT_VERSION = 'stage4-v2';
 export const SUMMARY_MAX_SOURCE_ITEMS = 8;
 export const SUMMARY_COHESION_FLOOR = 0.88;
 
@@ -102,7 +102,9 @@ const latinProperNouns = (text) =>
 
 export const checkProperNounAndYearGrounding = (summary, sources) => {
   const normalizedSources = new Set(
-    latinWords(sources).map(normalizeLatinToken)
+    latinWords(sources)
+      .flatMap((token) => [token, ...token.split(/['’.-]/u)])
+      .map(normalizeLatinToken)
   );
   for (const token of latinProperNouns(summary)) {
     if (!normalizedSources.has(normalizeLatinToken(token))) {
