@@ -21,6 +21,8 @@
     "check:cluster": "node scripts/checkCluster.js",
     "summarize:stories": "node scripts/summarizeStories.js",
     "check:summary": "node scripts/checkSummary.js",
+    "build:site": "node ../site/build.js",
+    "check:site": "node ../site/check.js",
     "logs": "tail -f logs/combined.log",
     "logs:error": "tail -f logs/error.log",
     "generate:ssl": "node scripts/generate-ssl-certs.js"

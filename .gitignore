@@ -10,6 +10,7 @@ node_modules/
 server/logs/
 client/build/
 server/tmp/
+site/dist/
 
 # Certificates and private keys
 server/ssl/
