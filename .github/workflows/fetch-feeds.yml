@@ -16,6 +16,8 @@ jobs:
     env:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,4 +28,8 @@ jobs:
       - run: npm ci
         working-directory: server
       - run: npm run fetch:feeds
+        working-directory: server
+      - name: Send failure alert
+        if: failure()
+        run: npm run alert:failure
         working-directory: server

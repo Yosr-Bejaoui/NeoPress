@@ -1,7 +1,5 @@
 name: Deploy public site to GitHub Pages
 
-# Prepared but NOT enabled for automatic Pages publishing until GitHub Pages
-# is configured in repository settings (Settings -> Pages -> Source: GitHub Actions).
 on:
   workflow_run:
     workflows: ['Embed and cluster stories']
@@ -19,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ false && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -29,6 +27,10 @@ jobs:
       ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
       SITE_URL: ${{ vars.SITE_URL }}
       SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      SITE_CNAME: ${{ vars.SITE_CNAME }}
+      SITE_NOINDEX: ${{ vars.SITE_NOINDEX }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,6 +46,10 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
+      - name: Send failure alert
+        if: failure()
+        run: npm run alert:failure
+        working-directory: server
 
   deploy:
     needs: build
@@ -54,3 +60,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Send failure alert
+        if: failure()
+        uses: actions/checkout@v7
+      - name: Setup Node for alert
+        if: failure()
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server deps for alert
+        if: failure()
+        run: npm ci
+        working-directory: server
+      - name: Notify failure
+        if: failure()
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: npm run alert:failure
+        working-directory: server

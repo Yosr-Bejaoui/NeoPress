@@ -21,8 +21,12 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       SITE_URL: ${{ vars.SITE_URL }}
       SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      SITE_CNAME: ${{ vars.SITE_CNAME }}
+      SITE_NOINDEX: ${{ vars.SITE_NOINDEX }}
       ANALYTICS_SNIPPET_URL: ${{ secrets.ANALYTICS_SNIPPET_URL }}
       ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
       EMBED_MAX_PER_RUN: 200
       SUMMARY_MAX_PER_RUN: 40
       SUMMARY_MAX_PER_DAY: 150
@@ -48,3 +52,7 @@ jobs:
           name: site-dist
           path: site/dist
           retention-days: 7
+      - name: Send failure alert
+        if: failure()
+        run: npm run alert:failure
+        working-directory: server
