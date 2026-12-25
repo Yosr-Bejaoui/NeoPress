@@ -9,6 +9,7 @@ const ArticleCard = ({
   onReject, 
   onDelete, 
   onViewFull,
+  onNotify,
   isSelected = false,
   onSelect 
 }) => {
@@ -17,6 +18,15 @@ const ArticleCard = ({
     reject: false,
     delete: false
   });
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const notify = (message, type = 'error') => {
+    if (onNotify) {
+      onNotify(message, type);
+    } else {
+      console.warn(message);
+    }
+  };
 
   if (!article) {
     return <div className="bg-red-50 border border-red-200 rounded-lg p-4">Error: No article data provided</div>;
@@ -72,7 +82,7 @@ const ArticleCard = ({
       await onApprove(safeArticle.id);
     } catch (error) {
       console.error('Failed to approve article:', error);
-      alert('Failed to approve article. Please try again.');
+      notify('Failed to approve article. Please try again.');
     } finally {
       setIsProcessing(prev => ({ ...prev, approve: false }));
     }
@@ -89,7 +99,7 @@ const ArticleCard = ({
       await onReject(safeArticle.id);
     } catch (error) {
       console.error('Failed to reject article:', error);
-      alert('Failed to reject article. Please try again.');
+      notify('Failed to reject article. Please try again.');
     } finally {
       setIsProcessing(prev => ({ ...prev, reject: false }));
     }
@@ -100,17 +110,20 @@ const ArticleCard = ({
       console.warn('ArticleCard: onDelete function not provided');
       return;
     }
-    
-    if (!window.confirm('Are you sure you want to delete this article? This action cannot be undone.')) {
+
+    // When ArticlesView passes requestDeleteArticle, it opens the in-app confirm modal directly.
+    if (!onNotify && !confirmingDelete) {
+      setConfirmingDelete(true);
       return;
     }
+    setConfirmingDelete(false);
     
     setIsProcessing(prev => ({ ...prev, delete: true }));
     try {
       await onDelete(safeArticle.id);
     } catch (error) {
       console.error('Failed to delete article:', error);
-      alert('Failed to delete article. Please try again.');
+      notify('Failed to delete article. Please try again.');
     } finally {
       setIsProcessing(prev => ({ ...prev, delete: false }));
     }
@@ -118,20 +131,20 @@ const ArticleCard = ({
 
   const handleEdit = () => {
     if (!onEdit || !safeArticle.id) {
-      alert('Edit functionality is not available');
+      notify('Edit functionality is not available', 'warning');
       return;
     }
 
     try {
       onEdit(safeArticle);
     } catch (error) {
-      alert('Failed to open edit dialog. Please try again.');
+      notify('Failed to open edit dialog. Please try again.');
     }
   };
 
   const handleAnalytics = () => {
     if (!onAnalytics) {
-      alert('Analytics functionality is not available');
+      notify('Analytics functionality is not available', 'warning');
       return;
     }
     onAnalytics(safeArticle);
@@ -269,15 +282,34 @@ const ArticleCard = ({
             </button>
             
             {onDelete && (
-              <button 
-                onClick={handleDelete}
-                disabled={isProcessing.delete}
-                className="flex items-center gap-1 px-3 py-2 border border-red-300 text-red-600 rounded-md text-sm hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Delete this article"
-              >
-                <Trash2 size={16} className={isProcessing.delete ? 'animate-spin' : ''} />
-                {isProcessing.delete ? 'Deleting...' : 'Delete'}
-              </button>
+              confirmingDelete ? (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handleDelete}
+                    disabled={isProcessing.delete}
+                    className="flex items-center gap-1 px-3 py-2 bg-red-600 text-white rounded-md text-sm hover:bg-red-700 transition-colors disabled:opacity-50"
+                  >
+                    <Trash2 size={16} />
+                    Confirm
+                  </button>
+                  <button
+                    onClick={() => setConfirmingDelete(false)}
+                    className="px-2 py-2 border border-gray-300 text-gray-600 rounded-md text-sm hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button 
+                  onClick={handleDelete}
+                  disabled={isProcessing.delete}
+                  className="flex items-center gap-1 px-3 py-2 border border-red-300 text-red-600 rounded-md text-sm hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Delete this article"
+                >
+                  <Trash2 size={16} className={isProcessing.delete ? 'animate-spin' : ''} />
+                  {isProcessing.delete ? 'Deleting...' : 'Delete'}
+                </button>
+              )
             )}
           </div>
           

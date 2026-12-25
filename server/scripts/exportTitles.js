@@ -11,10 +11,11 @@ const serverDirectory = path.resolve(
   '..'
 );
 const envPath = path.join(serverDirectory, '.env');
-const env = dotenv.parse(fs.readFileSync(envPath));
+const fileEnv = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
+const env = { ...fileEnv, ...process.env };
 
 if (!env.MONGODB_URI) {
-  throw new Error('MONGODB_URI is missing from server/.env');
+  throw new Error('MONGODB_URI is missing (set in environment or server/.env)');
 }
 
 const outputDirectory = path.join(serverDirectory, 'tmp');

@@ -3,11 +3,15 @@
   "version": "1.0.0",
   "description": "AI-Powered News Platform",
   "scripts": {
-    "install-all": "cd server && npm install && cd ../client && npm install",
-    "build": "echo 'Building client...' && cd client && npm install && npm run build && echo 'Installing server dependencies...' && cd ../server && npm install && echo 'Build complete!'",
+    "install-all": "cd server && npm install && cd ../client && npm install --legacy-peer-deps",
+    "build:client": "cd client && npm run build",
+    "build": "cd client && npm run build",
+    "dev": "sh -c '[ -d server/node_modules ] || (cd server && npm install); [ -d client/node_modules ] || (cd client && npm install --legacy-peer-deps); [ -d client/build ] || npm run build:client' && node server/index.js",
     "start": "node server/index.js",
     "dev:server": "cd server && npm run dev",
-    "dev:client": "cd client && npm run dev"
+    "dev:client": "cd client && npm run dev",
+    "check:site": "node site/check.js",
+    "lint": "node --check server/index.js && node --check server/controllers/storyController.js && node --check server/controllers/articleController.js && node --check server/controllers/newsController.js && node --check server/utils/articleImage.js && node --check server/scripts/enrichImages.js && node --check site/build.js && node site/check.js"
   },
   "repository": {
     "type": "git",

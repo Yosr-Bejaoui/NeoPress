@@ -7,10 +7,12 @@
 node_modules/
 
 # Runtime logs and builds
+logs/
 server/logs/
 client/build/
 server/tmp/
 site/dist/
+PIPELINE_HEALTH.md
 
 # Certificates and private keys
 server/ssl/

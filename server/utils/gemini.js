@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -117,37 +117,22 @@ const retryWithBackoff = async (operation) => {
   throw lastError;
 };
 
-const apiKey = process.env.GEMINI_API_KEY;
-validateApiKey(apiKey);
-
-const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({ 
-  model: "gemini-2.0-flash-exp",
-  generationConfig: {
-    temperature: 0.7,
-    topK: 40,
-    topP: 0.95,
-    maxOutputTokens: 2048,
-  },
-  safetySettings: [
-    {
-      category: "HARM_CATEGORY_HARASSMENT",
-      threshold: "BLOCK_MEDIUM_AND_ABOVE"
-    },
-    {
-      category: "HARM_CATEGORY_HATE_SPEECH",
-      threshold: "BLOCK_MEDIUM_AND_ABOVE"
-    },
-    {
-      category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-      threshold: "BLOCK_MEDIUM_AND_ABOVE"
-    },
-    {
-      category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-      threshold: "BLOCK_MEDIUM_AND_ABOVE"
-    }
-  ]
-});
+let genAIClient = null;
+let lastApiKey = null;
+const getClient = () => {
+  const apiKey = String(process.env.GEMINI_API_KEY || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
+  validateApiKey(apiKey);
+  if (!genAIClient || lastApiKey !== apiKey) {
+    genAIClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+    });
+    lastApiKey = apiKey;
+  }
+  return genAIClient;
+};
 
 const generateArticle = async (prompt) => {
   try {
@@ -156,17 +141,27 @@ const generateArticle = async (prompt) => {
     console.log("Validating prompt...");
     validatePrompt(prompt);
     
+    const ai = getClient();
+    
     console.log("Sending prompt to Gemini API...");
     console.log("Prompt length:", prompt.length);
     
     const result = await retryWithBackoff(async () => {
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+        config: {
+          temperature: 0.7,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 2048,
+        }
+      });
       if (!response) {
         throw new GeminiError("No response received from Gemini API", 'API_ERROR');
       }
       
-      const text = response.text();
+      const text = typeof response.text === 'function' ? response.text() : response.text;
       if (!text || text.trim().length === 0) {
         throw new GeminiError("Empty response from Gemini API", 'API_ERROR');
       }

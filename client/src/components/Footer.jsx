@@ -1,85 +1,94 @@
 import React from 'react';
-import { Mail, Globe, Rss, FileText, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { NeoPressWordmark } from './NeoPressMark';
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 border-t border-gray-800">
+    <footer className="bg-paper-tint dark:bg-ink-band border-t border-paper-line dark:border-ink-rule mt-16 pb-20 sm:pb-0 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-12 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-2">
-            <h3 
-              className="text-2xl font-serif tracking-wide text-white mb-4"
-              style={{
-                fontFamily: "'Times New Roman', Times, serif"
-              }}
+        <div className="py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
+          <div className="md:col-span-6">
+            <Link
+              to="/"
+              className="inline-flex items-center mb-3.5 hover:opacity-85 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-lapis dark:focus-visible:ring-lapis-dark rounded-sm"
+              aria-label="NeoPress home"
             >
-              NeoPress
-            </h3>
-            <p className="text-gray-400 text-sm leading-relaxed mb-4">
-              Your trusted source for AI-powered news and insights. We combine cutting-edge technology 
-              with journalistic excellence to deliver accurate, comprehensive, and timely coverage 
-              of the stories that matter most.
+              <NeoPressWordmark size="footer" />
+            </Link>
+            <p className="text-ink-soft dark:text-[#A8A29A] text-sm leading-relaxed max-w-md">
+              An independent trilingual news reader bringing Tunisia and world reporting together
+              across Arabic, French, and English—with side-by-side source attribution.
             </p>
           </div>
 
-          <div>
-            <h4 className="font-serif text-lg text-white mb-4">Quick Links</h4>
-            <ul className="space-y-3">
+          <div className="md:col-span-3">
+            <h4 className="text-xs font-semibold tracking-wide text-ink-muted dark:text-[#9E988E] mb-4">
+              Sections
+            </h4>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <a href="/about" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
-                  <Globe size={16} />
-                  About Us
-                </a>
+                <Link
+                  to="/?region=tunisia"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
+                  Tunisia Edition
+                </Link>
               </li>
               <li>
-                <a href="/contact" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
-                  <Mail size={16} />
+                <Link
+                  to="/?region=world"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
+                  World Coverage
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/contact"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
                   Contact
-                </a>
-              </li>
-              <li>
-                <a href="/feed" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
-                  <Rss size={16} />
-                  RSS Feed
-                </a>
-              </li>
-              <li>
-                <a href="/blog" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
-                  <FileText size={16} />
-                  Blog
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="font-serif text-lg text-white mb-4">Legal</h4>
-            <ul className="space-y-3">
+          <div className="md:col-span-3">
+            <h4 className="text-xs font-semibold tracking-wide text-ink-muted dark:text-[#9E988E] mb-4">
+              Information
+            </h4>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <a href="/privacy" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
+                <Link
+                  to="/privacy"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
                   Privacy Policy
-                  <ExternalLink size={14} />
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/terms" className="text-gray-400 hover:text-white text-sm flex items-center gap-2">
+                <Link
+                  to="/terms"
+                  className="text-ink-soft dark:text-[#C8C2B8] hover:text-lapis dark:hover:text-lapis-dark transition-colors"
+                >
                   Terms of Service
-                  <ExternalLink size={14} />
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="py-6 border-t border-gray-800">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-gray-400 text-sm">
-              © {new Date().getFullYear()} NeoPress. All rights reserved.
-            </p>
-            <p className="text-gray-500 text-sm">
-              Created by Yosr Bejaoui
-            </p>
-          </div>
+        <div className="py-6 border-t border-paper-line dark:border-ink-rule flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-ink-muted dark:text-[#9E988E]">
+          <p className="tabular-nums">© {new Date().getFullYear()} NeoPress. All rights reserved.</p>
+          <p>Edited by Yosr Bejaoui</p>
         </div>
       </div>
     </footer>

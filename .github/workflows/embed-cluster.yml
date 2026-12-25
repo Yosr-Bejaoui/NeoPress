@@ -19,10 +19,10 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      SITE_URL: ${{ vars.SITE_URL }}
-      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://yosr-bejaoui.github.io' }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/NeoPress/' }}
       SITE_CNAME: ${{ vars.SITE_CNAME }}
-      SITE_NOINDEX: ${{ vars.SITE_NOINDEX }}
+      SITE_NOINDEX: ${{ vars.SITE_NOINDEX || 'false' }}
       ANALYTICS_SNIPPET_URL: ${{ secrets.ANALYTICS_SNIPPET_URL }}
       ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -30,6 +30,7 @@ jobs:
       EMBED_MAX_PER_RUN: 200
       SUMMARY_MAX_PER_RUN: 40
       SUMMARY_MAX_PER_DAY: 150
+      IMAGE_ENRICH_MAX_PER_RUN: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,6 +45,10 @@ jobs:
       - run: npm run cluster:stories -- --write
         working-directory: server
       - run: npm run summarize:stories
+        working-directory: server
+      - name: Enrich missing story cover images
+        continue-on-error: true
+        run: npm run enrich:images
         working-directory: server
       - run: npm run build:site
         working-directory: server

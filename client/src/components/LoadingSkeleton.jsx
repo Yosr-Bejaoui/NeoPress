@@ -1,136 +1,82 @@
 import React from 'react';
 
-
 export const ArticleCardSkeleton = ({ featured = false, compact = false }) => {
   if (compact) {
     return (
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-        <div className="animate-pulse">
-          <div className="w-full h-32 bg-gray-200"></div>
-          <div className="p-4">
-            <div className="h-3 bg-gray-200 rounded w-16 mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-3/4 mb-3"></div>
-            <div className="flex items-center space-x-3">
-              <div className="h-3 bg-gray-200 rounded w-16"></div>
-              <div className="h-3 bg-gray-200 rounded w-20"></div>
-            </div>
-          </div>
+      <div className="py-4 border-b border-paper-line dark:border-ink-rule flex gap-4">
+        <div className="flex-1 space-y-2">
+          <div className="h-3 w-24 rounded-sm shimmer-paper" />
+          <div className="h-4 w-full rounded-sm shimmer-paper" />
+          <div className="h-4 w-3/4 rounded-sm shimmer-paper" />
         </div>
+        <div className="w-24 h-20 rounded-sm shimmer-paper flex-shrink-0" />
       </div>
     );
   }
 
   if (featured) {
     return (
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-        <div className="animate-pulse">
-          <div className="w-full h-64 bg-gray-200"></div>
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-6 bg-gray-200 rounded w-32"></div>
-              <div className="flex space-x-4">
-                <div className="h-4 bg-gray-200 rounded w-20"></div>
-                <div className="h-4 bg-gray-200 rounded w-24"></div>
-              </div>
-            </div>
-            <div className="h-8 bg-gray-200 rounded w-5/6 mb-3"></div>
-            <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-2/3 mb-4"></div>
-            <div className="flex items-center justify-between">
-              <div className="h-6 bg-gray-200 rounded w-24"></div>
-              <div className="flex space-x-2">
-                <div className="h-8 w-8 bg-gray-200 rounded-lg"></div>
-                <div className="h-8 w-8 bg-gray-200 rounded-lg"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="space-y-4">
+        <div className="w-full aspect-[16/10] rounded-sm shimmer-paper" />
+        <div className="h-3 w-40 rounded-sm shimmer-paper" />
+        <div className="h-10 w-11/12 rounded-sm shimmer-paper" />
+        <div className="h-10 w-2/3 rounded-sm shimmer-paper" />
+        <div className="h-4 w-full rounded-sm shimmer-paper" />
+        <div className="h-4 w-4/5 rounded-sm shimmer-paper" />
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-      <div className="animate-pulse">
-        <div className="w-full h-48 bg-gray-200"></div>
-        <div className="p-6">
-          <div className="h-4 bg-gray-200 rounded w-20 mb-3"></div>
-          <div className="h-6 bg-gray-200 rounded w-3/4 mb-3"></div>
-          <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-          <div className="h-4 bg-gray-200 rounded w-2/3 mb-4"></div>
-          <div className="flex items-center justify-between">
-            <div className="h-4 bg-gray-200 rounded w-24"></div>
-            <div className="flex space-x-2">
-              <div className="h-8 w-8 bg-gray-200 rounded"></div>
-              <div className="h-8 w-8 bg-gray-200 rounded"></div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-3.5">
+      <div className="w-full aspect-[16/10] rounded-sm shimmer-paper" />
+      <div className="h-3 w-32 rounded-sm shimmer-paper" />
+      <div className="h-5 w-full rounded-sm shimmer-paper" />
+      <div className="h-5 w-4/5 rounded-sm shimmer-paper" />
+      <div className="h-3.5 w-full rounded-sm shimmer-paper" />
+      <div className="h-3.5 w-2/3 rounded-sm shimmer-paper" />
     </div>
   );
 };
 
-export const CategoryFilterSkeleton = () => (
-  <div className="flex flex-wrap gap-2 mb-8">
-    {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-      <div key={i} className="animate-pulse">
-        <div className="h-10 bg-gray-200 rounded-full w-20"></div>
+export const DailyBriefSkeleton = () => (
+  <div className="divide-y divide-paper-line dark:divide-ink-rule">
+    {Array.from({ length: 5 }, (_, i) => (
+      <div key={i} className="py-4 flex items-start gap-4">
+        <div className="h-6 w-7 rounded-sm shimmer-paper flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+          <div className="h-4 w-full rounded-sm shimmer-paper" />
+          <div className="h-4 w-2/3 rounded-sm shimmer-paper" />
+          <div className="h-3 w-28 rounded-sm shimmer-paper" />
+        </div>
       </div>
     ))}
   </div>
 );
 
-
-export const TrendingSectionSkeleton = () => (
-  <section className="mb-12">
-    <div className="flex items-center space-x-2 mb-6">
-      <div className="w-6 h-6 bg-gray-200 rounded animate-pulse"></div>
-      <div className="h-8 bg-gray-200 rounded w-48 animate-pulse"></div>
+export const FrontPageSkeleton = () => (
+  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b border-paper-line dark:border-ink-rule">
+    <div className="lg:col-span-8">
+      <ArticleCardSkeleton featured />
     </div>
-    <div className="bg-white rounded-xl shadow-sm border p-6">
-      <div className="animate-pulse">
-        <div className="h-4 bg-gray-200 rounded w-20 mb-4"></div>
-        <div className="h-6 bg-gray-200 rounded w-3/4 mb-3"></div>
-        <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-        <div className="h-4 bg-gray-200 rounded w-2/3 mb-4"></div>
-        <div className="flex items-center space-x-4">
-          <div className="h-4 bg-gray-200 rounded w-20"></div>
-          <div className="h-4 bg-gray-200 rounded w-24"></div>
-          <div className="h-4 bg-gray-200 rounded w-16"></div>
-        </div>
-      </div>
+    <div className="lg:col-span-4 lg:border-l lg:border-paper-line dark:lg:border-ink-rule lg:pl-8">
+      <div className="h-5 w-36 rounded-sm shimmer-paper mb-4" />
+      <DailyBriefSkeleton />
     </div>
-  </section>
+  </div>
 );
 
-
 export const ArticleGridSkeleton = ({ count = 6 }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
     {Array.from({ length: count }).map((_, index) => (
       <ArticleCardSkeleton key={index} />
     ))}
   </div>
 );
 
-export const FeaturedSectionSkeleton = () => (
-  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-    <div className="lg:col-span-2">
-      <ArticleCardSkeleton featured={true} />
-    </div>
-    <div className="space-y-6">
-      <ArticleCardSkeleton compact={true} />
-      <ArticleCardSkeleton compact={true} />
-    </div>
-  </div>
-);
-
 export default {
   ArticleCardSkeleton,
-  CategoryFilterSkeleton,
-  TrendingSectionSkeleton,
+  DailyBriefSkeleton,
+  FrontPageSkeleton,
   ArticleGridSkeleton,
-  FeaturedSectionSkeleton
 };

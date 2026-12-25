@@ -1,85 +1,73 @@
+import mongoose from "mongoose";
 import Admin from "../models/Admin.js";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 const toSafeUser = (adminDoc) => ({
   _id: adminDoc._id,
+  id: String(adminDoc._id),
   fullName: adminDoc.fullName,
   email: adminDoc.email,
   role: adminDoc.role,
-  isActive: adminDoc.isActive,
+  isActive: adminDoc.isActive !== false,
   createdAt: adminDoc.createdAt,
 });
 
 export const registerAdmin = async (req, res) => {
   try {
-    const { fullName, email, password } = req.body;
+    const fullName = String(req.body?.fullName || "").trim();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
 
     const existingAdmin = await Admin.findOne({ email });
-    if (existingAdmin) return res.status(400).json({ message: "Email already exists" });
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Email already exists" });
+    }
 
     const newAdmin = new Admin({ fullName, email, password });
     await newAdmin.save();
 
-    const user = toSafeUser(newAdmin);
-    return res.status(201).json({ message: "Admin registered successfully", user });
+    return res.status(201).json({
+      message: "Admin registered successfully",
+      user: toSafeUser(newAdmin),
+    });
   } catch (error) {
-    return res.status(500).json({ message: "Server error", error: error.message || error });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
 export const loginAdmin = async (req, res) => {
   try {
-    console.log('🔐 Login attempt received:', {
-      hasEmail: !!req.body.email,
-      hasIdentifier: !!req.body.identifier,
-      hasPassword: !!req.body.password
-    });
+    const { email, identifier, password } = req.body || {};
+    const loginId = String(email || identifier || "").trim().toLowerCase();
+    const plainPassword = typeof password === "string" ? password : "";
 
-    const { email, identifier, password } = req.body;
-    const loginId = (email || identifier || "").toString().trim().toLowerCase();
-  
-    if (!loginId || !password) {
-      console.log('❌ Missing credentials');
-      return res.status(400).json({ message: "Email/identifier and password are required" });
+    if (!loginId || !plainPassword) {
+      return res.status(400).json({ message: "Email and password are required" });
     }
 
-    console.log('🔍 Looking for admin with email:', loginId);
-    let admin = await Admin.findOne({ email: loginId });
-    
-    if (!admin) {
-      const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      admin = await Admin.findOne({ email: { $regex: `^${escapeRegex(loginId)}$`, $options: "i" } });
-    }
-    
-    if (!admin) {
-      console.log('❌ Admin not found:', loginId);
-      return res.status(404).json({ message: "Admin not found" });
+    const admin = await Admin.findOne({ email: loginId });
+    if (!admin || admin.isActive === false) {
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    console.log('✅ Admin found:', admin.email);
-    const isMatch = await bcrypt.compare(password, admin.password);
+    const isMatch = await bcrypt.compare(plainPassword, admin.password);
     if (!isMatch) {
-      console.log('❌ Invalid password');
-      return res.status(401).json({ message: "Invalid credentials" });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret) {
-      console.log('❌ JWT secret not configured');
-      return res.status(500).json({ message: "JWT secret is not configured" });
+      return res.status(500).json({ message: "Server authentication is not configured" });
     }
 
     const token = jwt.sign({ id: admin._id, role: admin.role }, jwtSecret, {
       expiresIn: "7d",
     });
 
-    const user = toSafeUser(admin);
-    console.log('✅ Login successful for:', admin.email);
-    return res.status(200).json({ token, user });
+    return res.status(200).json({ token, user: toSafeUser(admin) });
   } catch (error) {
-    console.error('❌ Login error:', error);
-    return res.status(500).json({ message: "Server error", error: error.message || error });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -88,14 +76,117 @@ export const getMe = async (req, res) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const admin = await Admin.findById(userId);
-    if (!admin) return res.status(404).json({ message: "User not found" });
+    const admin = await Admin.findById(userId).select("-password");
+    if (!admin || admin.isActive === false) {
+      return res.status(401).json({ message: "Account is inactive or no longer exists" });
+    }
 
-    const user = toSafeUser(admin);
-    return res.status(200).json({ user });
+    return res.status(200).json({ user: toSafeUser(admin) });
   } catch (error) {
-    return res.status(500).json({ message: "Server error", error: error.message || error });
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
-export default { registerAdmin, loginAdmin, getMe };
+export const listAdmins = async (req, res) => {
+  try {
+    const admins = await Admin.find({})
+      .select("-password")
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({
+      success: true,
+      admins: admins.map(toSafeUser),
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to load admins" });
+  }
+};
+
+export const updateAdminStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid admin ID" });
+    }
+    if (typeof req.body?.isActive !== "boolean") {
+      return res.status(400).json({ success: false, message: "isActive must be a boolean" });
+    }
+
+    const nextActive = req.body.isActive;
+    if (String(req.user?.id) === String(id) && !nextActive) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot deactivate your own account",
+      });
+    }
+
+    if (!nextActive) {
+      const activeCount = await Admin.countDocuments({ isActive: { $ne: false } });
+      if (activeCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one active admin account is required",
+        });
+      }
+    }
+
+    const updated = await Admin.findByIdAndUpdate(
+      id,
+      { $set: { isActive: nextActive } },
+      { new: true }
+    ).select("-password");
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: "Admin not found" });
+    }
+
+    return res.json({ success: true, user: toSafeUser(updated) });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to update admin status" });
+  }
+};
+
+export const deleteAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid admin ID" });
+    }
+
+    if (String(req.user?.id) === String(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot delete your own account",
+      });
+    }
+
+    const target = await Admin.findById(id).select("isActive");
+    if (!target) {
+      return res.status(404).json({ success: false, message: "Admin not found" });
+    }
+
+    if (target.isActive !== false) {
+      const activeCount = await Admin.countDocuments({ isActive: { $ne: false } });
+      if (activeCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one active admin account is required",
+        });
+      }
+    }
+
+    await Admin.findByIdAndDelete(id);
+    return res.json({ success: true, deletedId: id });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to delete admin" });
+  }
+};
+
+export default {
+  registerAdmin,
+  loginAdmin,
+  getMe,
+  listAdmins,
+  updateAdminStatus,
+  deleteAdmin,
+};

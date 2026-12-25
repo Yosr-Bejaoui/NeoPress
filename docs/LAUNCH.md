@@ -52,7 +52,7 @@ Set these in **Settings → Secrets and variables → Actions**.
 - `SITE_URL` — Public origin URL without trailing slash (e.g. `https://<user>.github.io` for project site, or `https://example.com` for custom domain).
 - `SITE_BASE_PATH` — Base path for project sites (e.g. `/NeoPress/`), or `/` when using a custom domain.
 - `SITE_CNAME` — (Optional) Custom domain written to `site/dist/CNAME` (e.g. `www.example.com` or `example.com`). Leave empty when using `<user>.github.io/<repo>/`.
-- `SITE_NOINDEX` — Keep `"true"` while staging/testing (adds `<meta name="robots" content="noindex">` and `Disallow: /`). Set to `"false"` only when ready for search engine indexing.
+- `SITE_NOINDEX` — Defaults to `"false"` in the deploy workflows so production is indexable. Set to `"true"` in repository variables while staging (adds `<meta name="robots" content="noindex">` and `Disallow: /`).
 
 ## 5. Pre-launch verification
 1. Trigger **Deploy public site to GitHub Pages** manually once.

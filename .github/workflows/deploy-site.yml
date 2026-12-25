@@ -25,10 +25,10 @@ jobs:
       CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
       ANALYTICS_SNIPPET_URL: ${{ secrets.ANALYTICS_SNIPPET_URL }}
       ANALYTICS_DOMAIN: ${{ secrets.ANALYTICS_DOMAIN }}
-      SITE_URL: ${{ vars.SITE_URL }}
-      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://yosr-bejaoui.github.io' }}
+      SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/NeoPress/' }}
       SITE_CNAME: ${{ vars.SITE_CNAME }}
-      SITE_NOINDEX: ${{ vars.SITE_NOINDEX }}
+      SITE_NOINDEX: ${{ vars.SITE_NOINDEX || 'false' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
     steps:
@@ -39,6 +39,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+        working-directory: server
+      - name: Enrich missing story cover images
+        continue-on-error: true
+        run: npm run enrich:images
         working-directory: server
       - run: npm run build:site
         working-directory: server

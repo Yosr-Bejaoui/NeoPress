@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .bg { fill: #141311; }
+    .glyph { fill: #F7F5F0; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #F2EFE9; }
+      .glyph { fill: #0F0F0E; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="4" />
+  <path class="glyph" d="M6.8 6.5H11.2L22.6 22.1V8.3C22.6 7.5 22.05 7.2 21.1 7.1V6.5H25.2V7.1C24.25 7.2 23.75 7.5 23.75 8.3V25.5H22.2L9.45 8.15V23.7C9.45 24.5 10 24.8 11 24.9V25.5H6.8V24.9C7.8 24.8 8.3 24.5 8.3 23.7V8.3C8.3 7.5 7.8 7.2 6.8 7.1V6.5Z" />
+</svg>

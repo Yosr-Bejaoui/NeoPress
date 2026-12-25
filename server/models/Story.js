@@ -23,7 +23,11 @@ const storySchema = new mongoose.Schema({
     enum: ['summary', 'headline_only'],
     default: null
   },
-  headlineOnlyReason: { type: String, default: null }
+  headlineOnlyReason: { type: String, default: null },
+  imageUrl: { type: String, default: null },
+  hidden: { type: Boolean, default: false },
+  pinned: { type: Boolean, default: false },
+  editorialNote: { type: String, default: null, maxlength: 500 }
 });
 
 export default mongoose.model('Story', storySchema);

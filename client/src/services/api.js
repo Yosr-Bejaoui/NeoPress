@@ -1,7 +1,23 @@
 import axios from 'axios';
 
 const getApiBaseUrl = () => {
-  return process.env.REACT_APP_API_URL || '/api';
+  const configured = process.env.REACT_APP_API_URL;
+  if (!configured) {
+    return '/api';
+  }
+  if (typeof window !== 'undefined') {
+    const pointsToLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured);
+    if (pointsToLocalhost) {
+      try {
+        if (new URL(configured).origin !== window.location.origin) {
+          return '/api';
+        }
+      } catch {
+        return '/api';
+      }
+    }
+  }
+  return configured;
 };
 
 const api = axios.create({
@@ -11,18 +27,14 @@ const api = axios.create({
   },
 });
 
-// Log the configuration for debugging
-console.log('[API CONFIG]', {
-  baseURL: getApiBaseUrl(),
-  NODE_ENV: process.env.NODE_ENV,
-  REACT_APP_API_URL: process.env.REACT_APP_API_URL
-});
-
 api.interceptors.request.use(
   (config) => {
+    const pathOnly = config.url?.split('?')[0] || '';
+    const isPublicStoryRoute = /^\/stories(\/|$)/.test(pathOnly);
     const isPublicArticleRead =
-      String(config.method || 'get').toLowerCase() === 'get' &&
-      ['/articles', '/articles/search'].includes(config.url?.split('?')[0]);
+      (String(config.method || 'get').toLowerCase() === 'get' &&
+        ['/articles', '/articles/search'].includes(pathOnly)) ||
+      isPublicStoryRoute;
     if (isPublicArticleRead) {
       if (typeof config.headers.delete === 'function') {
         config.headers.delete('Authorization');
@@ -47,14 +59,22 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.error('API Error:', error.response?.data || error.message);
+    const errorCode = error.response?.data?.errorCode;
     const status = error.response?.status;
-    if (status === 401 || status === 403) {
-      try { localStorage.removeItem('authToken'); } catch {}
+    const reqUrl = String(error.config?.url || '');
+    const isAuthLogin = reqUrl.includes('/auth/login');
+    if (errorCode !== 'GEMINI_KEY_ERROR' && !(isAuthLogin && (status === 400 || status === 401))) {
+      console.error('API Error:', error.response?.data || error.message);
+    }
+    if ((status === 401 || status === 403) && !isAuthLogin) {
+      if (status === 401) {
+        try { localStorage.removeItem('authToken'); } catch {}
+      }
       if (typeof window !== 'undefined') {
-        const isLogin = window.location.pathname.toLowerCase().includes('login');
-        if (!isLogin) {
-          window.location.replace('/');
+        const path = window.location.pathname.toLowerCase();
+        const isAdminArea = path.startsWith('/admin') || path.startsWith('/dashboard');
+        if (isAdminArea && status === 401) {
+          window.location.replace('/login');
         }
       }
     }
@@ -123,9 +143,7 @@ export const articleService = {
 
   updateArticle: async (id, articleData) => {
     try {
-      console.log('🔄 Updating article:', { id, articleData });
       const response = await api.put(`/articles/${id}`, articleData);
-      console.log('✅ Article update response:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ API Error in updateArticle:', {
@@ -357,59 +375,208 @@ export const searchService = {
 };
 
 
+const storyImageCache = new Map();
+const MAX_CONCURRENT_IMAGE_FETCHES = 4;
+let activeImageFetches = 0;
+const imageFetchQueue = [];
+
+const runNextImageFetch = () => {
+  while (activeImageFetches < MAX_CONCURRENT_IMAGE_FETCHES && imageFetchQueue.length > 0) {
+    const task = imageFetchQueue.shift();
+    activeImageFetches += 1;
+    task()
+      .finally(() => {
+        activeImageFetches -= 1;
+        runNextImageFetch();
+      });
+  }
+};
+
+const storyPreviewCache = new Map();
+
+export const storyService = {
+  getStories: async (params = {}) => {
+    try {
+      const response = await api.get('/stories', {
+        params: {
+          ...(params.region && params.region !== 'all' && { region: params.region }),
+          ...(params.category && params.category !== 'All' && params.category !== 'all' && { category: params.category }),
+          ...(params.q && { q: params.q }),
+          ...(params.lang && params.lang !== 'all' && { lang: params.lang }),
+          ...(params.nativeOnly && { nativeOnly: 'true' }),
+          limit: params.limit || 500
+        }
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch RSS pipeline stories');
+    }
+  },
+
+  getStoryImage: (storyId) => {
+    if (!storyId) return Promise.resolve(null);
+    if (storyImageCache.has(storyId)) {
+      return storyImageCache.get(storyId);
+    }
+
+    const promise = new Promise((resolve) => {
+      const execute = async () => {
+        try {
+          const response = await api.get(`/stories/${storyId}/image`);
+          const url = response.data?.imageUrl || null;
+          resolve(url);
+        } catch {
+          resolve(null);
+        }
+      };
+      imageFetchQueue.push(execute);
+      runNextImageFetch();
+    });
+
+    storyImageCache.set(storyId, promise);
+    return promise;
+  },
+
+  getStoryPreview: (storyId, lang) => {
+    if (!storyId) {
+      return Promise.resolve({
+        imageUrl: null,
+        title: '',
+        originalTitle: '',
+        description: '',
+        paragraphs: [],
+        displayLanguage: null,
+        originalLanguage: null,
+        translated: false
+      });
+    }
+    const normalizedLang = lang && ['ar', 'fr', 'en'].includes(String(lang).toLowerCase())
+      ? String(lang).toLowerCase()
+      : null;
+    const cacheKey = `${storyId}:${normalizedLang || 'orig'}`;
+    if (storyPreviewCache.has(cacheKey)) {
+      return storyPreviewCache.get(cacheKey);
+    }
+
+    const promise = api
+      .get(`/stories/${storyId}/preview`, {
+        params: normalizedLang ? { lang: normalizedLang } : undefined
+      })
+      .then((response) => ({
+        imageUrl: response.data?.imageUrl || null,
+        title: response.data?.title || '',
+        originalTitle: response.data?.originalTitle || '',
+        description: response.data?.description || '',
+        paragraphs: Array.isArray(response.data?.paragraphs) ? response.data.paragraphs : [],
+        displayLanguage: response.data?.displayLanguage || null,
+        originalLanguage: response.data?.originalLanguage || null,
+        translated: response.data?.translated === true
+      }))
+      .catch(() => ({
+        imageUrl: null,
+        title: '',
+        originalTitle: '',
+        description: '',
+        paragraphs: [],
+        displayLanguage: null,
+        originalLanguage: null,
+        translated: false
+      }));
+
+    storyPreviewCache.set(cacheKey, promise);
+    return promise;
+  },
+
+  translateBatch: async (items, targetLang) => {
+    if (!Array.isArray(items) || items.length === 0 || !targetLang) {
+      return {};
+    }
+    try {
+      const response = await api.post('/stories/translate-batch', {
+        targetLang,
+        items: items.slice(0, 50).map((item) => ({
+          id: item.id,
+          storyId: item.storyId || null
+        }))
+      });
+      return response.data?.translations || {};
+    } catch {
+      return {};
+    }
+  },
+
+  getStoriesByIds: async (ids, lang) => {
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return [];
+    }
+    try {
+      const response = await api.post('/stories/by-ids', {
+        ids: ids.slice(0, 100),
+        ...(lang && lang !== 'all' ? { lang } : {})
+      });
+      return Array.isArray(response.data?.stories) ? response.data.stories : [];
+    } catch {
+      return [];
+    }
+  },
+
+  summarizeStory: async (storyId, language) => {
+    if (!storyId) {
+      throw new Error('This headline is not yet grouped into a story for summarization.');
+    }
+    try {
+      const response = await api.post(`/stories/${storyId}/summarize`, {
+        ...(language ? { language } : {})
+      });
+      return response.data;
+    } catch (error) {
+      const err = new Error(
+        error.response?.data?.message || 'Failed to generate AI summary. Please try again.'
+      );
+      err.code = error.response?.data?.errorCode || null;
+      throw err;
+    }
+  }
+};
+
+
 export const authService = {
   login: async (credentials) => {
-    try {
-      console.log('[AUTH SERVICE] Login attempt with:', {
-        email: credentials.email,
-        identifier: credentials.identifier,
-        hasPassword: !!credentials.password
-      });
+    const identifier = credentials.email || credentials.username || credentials.identifier;
+    const payload = {
+      identifier,
+      email: credentials.email ?? identifier,
+      username: credentials.username ?? identifier,
+      password: credentials.password
+    };
 
-      const identifier = credentials.email || credentials.username || credentials.identifier;
-      const payload = {
-        identifier,
-        email: credentials.email ?? identifier,
-        username: credentials.username ?? identifier,
-        password: credentials.password
-      };
+    const response = await api.post('/auth/login', payload);
+    const token = response.data?.token || response.data?.data?.token || response.data?.accessToken;
+    const user = response.data?.user || response.data?.data?.user || null;
 
-      console.log('[AUTH SERVICE] Sending request to:', '/auth/login');
-      const response = await api.post('/auth/login', payload);
-      console.log('[AUTH SERVICE] Response received:', {
-        status: response.status,
-        hasData: !!response.data,
-        hasToken: !!(response.data?.token || response.data?.data?.token || response.data?.accessToken)
-      });
-
-      const token = response.data?.token || response.data?.data?.token || response.data?.accessToken;
-      const user = response.data?.user || response.data?.data?.user || null;
-
-      if (token) {
-        console.log('[AUTH SERVICE] Token received, storing in localStorage');
-        try { 
-          localStorage.setItem('authToken', token);
-          console.log('[AUTH SERVICE] Token stored successfully');
-        } catch (e) {
-          console.error('[AUTH SERVICE] Failed to store token:', e);
-        }
-      } else {
-        console.warn('[AUTH SERVICE] No token received in response');
-      }
-
-      return { token, user };
-    } catch (error) {
-      console.error('[AUTH SERVICE] Login failed:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
-      throw error;
+    if (token) {
+      try {
+        localStorage.setItem('authToken', token);
+      } catch {}
     }
+
+    return { token, user };
   },
 
   logout: () => {
     try { localStorage.removeItem('authToken'); } catch {}
+  },
+
+  register: async ({ fullName, email, password }) => {
+    try {
+      const response = await api.post('/auth/register', { fullName, email, password });
+      return response.data;
+    } catch (error) {
+      const validationMsg = Array.isArray(error.response?.data?.errors) && error.response.data.errors.length
+        ? error.response.data.errors.map(e => e.message).join(', ')
+        : null;
+      throw new Error(validationMsg || error.response?.data?.message || 'Failed to create admin');
+    }
   },
 
   me: async () => {
@@ -418,6 +585,219 @@ export const authService = {
       return response.data?.user || response.data?.data?.user || response.data;
     } catch (error) {
       throw new Error(error.response?.data?.message || 'Failed to verify session');
+    }
+  },
+
+  listAdmins: async () => {
+    try {
+      const response = await api.get('/auth/admins');
+      return Array.isArray(response.data?.admins) ? response.data.admins : [];
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load administrators');
+    }
+  },
+
+  updateAdminStatus: async (id, isActive) => {
+    try {
+      const response = await api.patch(`/auth/admins/${id}/status`, { isActive });
+      return response.data?.user || response.data?.admin || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to update admin status');
+    }
+  },
+
+  deleteAdmin: async (id) => {
+    try {
+      const response = await api.delete(`/auth/admins/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to delete admin');
+    }
+  }
+};
+
+
+export const adminService = {
+  getOverview: async () => {
+    try {
+      const response = await api.get('/admin/overview');
+      return response.data?.overview || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load newsroom overview');
+    }
+  },
+
+  getStories: async (params = {}) => {
+    try {
+      const response = await api.get('/admin/stories', {
+        params: {
+          ...(params.page && { page: params.page }),
+          ...(params.limit && { limit: params.limit }),
+          ...(params.q && { q: params.q }),
+          ...(params.region && params.region !== 'all' && { region: params.region }),
+          ...(params.category && params.category !== 'all' && { category: params.category }),
+          ...(params.language && params.language !== 'all' && { language: params.language }),
+          ...(params.status && params.status !== 'all' && { status: params.status }),
+          ...(params.image && params.image !== 'all' && { image: params.image }),
+          ...(params.multiSource && { multiSource: 'true' })
+        }
+      });
+      return {
+        stories: Array.isArray(response.data?.stories) ? response.data.stories : [],
+        pagination: response.data?.pagination || { page: 1, limit: 25, total: 0, totalPages: 1 }
+      };
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load stories');
+    }
+  },
+
+  getStoryDetail: async (id) => {
+    try {
+      const response = await api.get(`/admin/stories/${id}`);
+      return {
+        story: response.data?.story || null,
+        translations: response.data?.translations || {},
+        feedItems: Array.isArray(response.data?.feedItems) ? response.data.feedItems : []
+      };
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load story details');
+    }
+  },
+
+  updateStory: async (id, updates) => {
+    try {
+      const response = await api.patch(`/admin/stories/${id}`, updates);
+      return response.data?.story || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to update story');
+    }
+  },
+
+  updateStoryTranslation: async (id, lang, payload) => {
+    try {
+      const response = await api.patch(`/admin/stories/${id}/translations/${lang}`, payload);
+      return response.data?.translation || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to save translation');
+    }
+  },
+
+  retranslateStory: async (id, lang) => {
+    try {
+      const response = await api.post(`/admin/stories/${id}/retranslate`, { lang });
+      return response.data?.translation || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to re-translate story');
+    }
+  },
+
+  unlinkFeedItem: async (storyId, itemId) => {
+    try {
+      const response = await api.delete(`/admin/stories/${storyId}/items/${itemId}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to unlink source item');
+    }
+  },
+
+  bulkUpdateStories: async (ids, action, value) => {
+    try {
+      const response = await api.post('/admin/stories/bulk', {
+        ids,
+        action,
+        ...(value !== undefined ? { value } : {})
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Bulk action failed');
+    }
+  },
+
+  deleteStory: async (id) => {
+    try {
+      const response = await api.delete(`/admin/stories/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to delete story');
+    }
+  },
+
+  getSources: async () => {
+    try {
+      const response = await api.get('/admin/sources');
+      return Array.isArray(response.data?.sources) ? response.data.sources : [];
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load sources');
+    }
+  },
+
+  createSource: async (payload) => {
+    try {
+      const response = await api.post('/admin/sources', payload);
+      return response.data?.source || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to add source');
+    }
+  },
+
+  updateSource: async (id, updates) => {
+    try {
+      const response = await api.patch(`/admin/sources/${id}`, updates);
+      return response.data?.source || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to update source');
+    }
+  },
+
+  deleteSource: async (id) => {
+    try {
+      const response = await api.delete(`/admin/sources/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to delete source');
+    }
+  },
+
+  warmTranslations: async () => {
+    try {
+      const response = await api.post('/admin/translations/warm');
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to start translation warm-up');
+    }
+  }
+};
+
+export const contactService = {
+  submit: async ({ name, email, message, website = '' }) => {
+    try {
+      const response = await api.post('/contact', { name, email, message, website });
+      return response.data;
+    } catch (error) {
+      const apiMsg =
+        error.response?.data?.errors?.[0]?.message ||
+        error.response?.data?.message ||
+        'Could not send your message right now. Please try again later.';
+      throw new Error(apiMsg);
+    }
+  },
+
+  list: async (status = 'all') => {
+    try {
+      const params = status && status !== 'all' ? { status } : undefined;
+      const response = await api.get('/contact', { params });
+      return Array.isArray(response.data?.messages) ? response.data.messages : [];
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to load messages');
+    }
+  },
+
+  updateStatus: async (id, status) => {
+    try {
+      const response = await api.patch(`/contact/${id}`, { status });
+      return response.data?.message || null;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Failed to update message status');
     }
   }
 };

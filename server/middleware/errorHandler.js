@@ -1,4 +1,21 @@
 import winston from 'winston';
+import fs from 'fs';
+
+const transports = [
+  new winston.transports.Console({
+    format: winston.format.simple()
+  })
+];
+
+try {
+  fs.mkdirSync('logs', { recursive: true });
+  transports.push(
+    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+    new winston.transports.File({ filename: 'logs/combined.log' })
+  );
+} catch {
+  // Ignore filesystem logging errors in restricted environments
+}
 
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
@@ -8,21 +25,32 @@ const logger = winston.createLogger({
     winston.format.json()
   ),
   defaultMeta: { service: 'neopress-api' },
-  transports: [
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
-  ],
+  transports,
 });
-
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.simple()
-  }));
-}
 
 export { logger };
 
+const isDatabaseOfflineError = (err) => {
+  const msg = String(err?.message || '');
+  return (
+    err?.name === 'MongooseError' ||
+    err?.name === 'MongoNetworkError' ||
+    err?.name === 'MongoServerSelectionError' ||
+    msg.includes('buffering timed out') ||
+    msg.includes('Client must be connected') ||
+    msg.includes('Topology is closed')
+  );
+};
+
 export const errorHandler = (err, req, res, next) => {
+  if (isDatabaseOfflineError(err)) {
+    logger.warn(`Database offline — returning fallback for ${req.method} ${req.path}`);
+    if (req.method === 'GET') {
+      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
+    }
+    return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' });
+  }
+
   logger.error({
     message: err.message,
     stack: err.stack,

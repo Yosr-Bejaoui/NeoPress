@@ -1,10 +1,11 @@
 import Article from "../models/Article.js";
 import { generateArticle as generateWithGemini } from "../utils/gemini.js";
+import { logger } from "../middleware/errorHandler.js";
 
 
 export const getArticles = async (req, res) => {
   try {
-    console.log('📄 Fetching articles from database...');
+    logger.debug('Fetching articles from database');
     
    
     const { category, region, limit } = req.query;
@@ -28,18 +29,19 @@ export const getArticles = async (req, res) => {
       filterQuery.region = region;
     }
     
-    console.log('🔍 Filter query:', filterQuery);
-    
     let query = Article.find(filterQuery)
       .sort({ createdAt: -1 });
-    
+
     if (limit) {
-      query = query.limit(parseInt(limit));
+      const parsedLimit = Number.parseInt(limit, 10);
+      if (Number.isFinite(parsedLimit) && parsedLimit > 0) {
+        query = query.limit(Math.min(parsedLimit, 200));
+      }
     }
-    
-    const articles = await query.lean(); 
-    
-    console.log(`✅ Found ${articles.length} articles in database`);
+
+    const articles = await query.lean();
+
+    logger.debug(`Found ${articles.length} articles in database`);
     
     
     const transformedArticles = articles.map(article => ({
@@ -94,7 +96,7 @@ export const getArticles = async (req, res) => {
 export const getArticleById = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(`📄 Fetching article with ID: ${id}`);
+    logger.debug(`Fetching article ${id}`);
     
     const articleQuery = { _id: id };
     if (req.user?.role !== 'admin') {
@@ -161,14 +163,6 @@ export const searchArticles = async (req, res) => {
     const status =
       req.user?.role === 'admin' ? requestedStatus : 'published';
     
-    console.log('🔍 Search request:', {
-      query,
-      category,
-      region,
-      status,
-      limit
-    });
-    
     if (!query) {
       return res.status(400).json({
         success: false,
@@ -176,16 +170,19 @@ export const searchArticles = async (req, res) => {
       });
     }
 
-    console.log(`🔍 Searching articles for: "${query}"`);
-    
+    const parsedLimit = Number.parseInt(limit, 10);
+    const safeLimit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
+
+    logger.debug('Searching articles');
+
     const articles = await Article.searchArticles(query, {
       category,
       region,
-      limit: parseInt(limit),
+      limit: safeLimit,
       status
     });
 
-    console.log(`✅ Found ${articles.length} articles`);
+    logger.debug(`Found ${articles.length} articles`);
 
     const transformedArticles = articles.map(article => ({
       id: article._id.toString(),
@@ -205,8 +202,6 @@ export const searchArticles = async (req, res) => {
       url: article.url,
       searchScore: article.score 
     }));
-
-    console.log('✅ Transformed articles for response');
 
     res.json({
       success: true,
@@ -247,9 +242,9 @@ export const getArticlesByCategory = async (req, res) => {
     const { category } = req.params;
     const { limit = 20 } = req.query;
     
-    console.log(`Fetching articles for category: ${category}`);
-    
-    const articles = await Article.findByCategory(category).limit(parseInt(limit));
+    logger.debug(`Fetching articles for category: ${category}`);
+
+    const articles = await Article.findByCategory(category).limit(Math.min(Math.max(Number.parseInt(limit, 10) || 20, 1), 100));
     
     const transformedArticles = articles.map(article => ({
       id: article._id.toString(),
@@ -287,9 +282,9 @@ export const getArticlesByRegion = async (req, res) => {
     const { region } = req.params;
     const { limit = 20 } = req.query;
     
-    console.log(`Fetching articles for region: ${region}`);
-    
-    const articles = await Article.findByRegion(region).limit(parseInt(limit));
+    logger.debug(`Fetching articles for region: ${region}`);
+
+    const articles = await Article.findByRegion(region).limit(Math.min(Math.max(Number.parseInt(limit, 10) || 20, 1), 100));
     
     const transformedArticles = articles.map(article => ({
       id: article._id.toString(),
@@ -329,9 +324,9 @@ export const getTrendingArticles = async (req, res) => {
   try {
     const { limit = 10 } = req.query;
     
-    console.log('Fetching trending articles...');
-    
-    const articles = await Article.findTrending(parseInt(limit));
+    logger.debug('Fetching trending articles');
+
+    const articles = await Article.findTrending(Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 100));
     
     const transformedArticles = articles.map(article => ({
       id: article._id.toString(),
@@ -369,16 +364,16 @@ export const getTrendingArticles = async (req, res) => {
 
 export const createArticle = async (req, res) => {
   try {
-    console.log('Creating new article:', req.body.title);
-    
+    logger.debug('Creating new article');
+
     const articleData = {
       ...req.body,
       createdAt: new Date(),
       updatedAt: new Date()
     };
-    
+
     const article = await Article.create(articleData);
-    console.log('✅ Article created successfully:', article._id);
+    logger.info(`Article created: ${article._id}`);
     
   
     const transformedArticle = {
@@ -409,15 +404,12 @@ export const createArticle = async (req, res) => {
 export const updateArticle = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(`Updating article: ${id}`);
-    console.log(`Request body:`, req.body);
-    
+    logger.debug(`Updating article: ${id}`);
+
     const updateData = {
       ...req.body,
       updatedAt: new Date()
     };
-    
-    console.log(`Final update data:`, updateData);
 
     
     const validCategories = [
@@ -441,7 +433,7 @@ export const updateArticle = async (req, res) => {
     ];
     
     if (updateData.category && !validCategories.includes(updateData.category)) {
-      console.log(`⚠️ Invalid category "${updateData.category}" provided`);
+      logger.debug(`Invalid category rejected: ${updateData.category}`);
       return res.status(400).json({
         success: false,
         message: `Invalid category. Must be one of: ${validCategories.join(', ')}`
@@ -471,7 +463,7 @@ export const updateArticle = async (req, res) => {
       });
     }
     
-    console.log('✅ Article updated successfully');
+    logger.info(`Article updated: ${id}`);
     
   
     const transformedArticle = {
@@ -502,18 +494,18 @@ export const updateArticle = async (req, res) => {
 export const deleteArticle = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(`Deleting article: ${id}`);
-    
+    logger.debug(`Deleting article: ${id}`);
+
     const article = await Article.findByIdAndDelete(id);
-    
+
     if (!article) {
       return res.status(404).json({
         success: false,
         message: "Article not found"
       });
     }
-    
-    console.log('✅ Article deleted successfully');
+
+    logger.info(`Article deleted: ${id}`);
     
     res.json({ 
       success: true,
@@ -715,47 +707,36 @@ export const generateArticle = async (req, res) => {
       publishedAt
     });
 
-    console.log("Generating article with Gemini...");
-    console.log("Prompt length:", generationPrompt.length);
-    console.log("Prompt preview:", generationPrompt.substring(0, 200) + "...");
+    logger.debug('Generating article with Gemini', { promptLength: generationPrompt.length });
 
     let generatedContent;
     try {
       generatedContent = await generateWithGemini(generationPrompt);
-      console.log("✅ Gemini response received, length:", generatedContent ? generatedContent.length : 0);
 
       if (!generatedContent) {
-        console.error("❌ Gemini returned empty response");
+        logger.error('Gemini returned empty response');
         return res.status(500).json({
           success: false,
           message: "Failed to generate article content"
         });
       }
     } catch (geminiError) {
-      console.error("❌ Gemini API Error:", geminiError);
-      
+      logger.error('Gemini API error:', geminiError.message);
+
       if (geminiError.message.includes('GEMINI_API_KEY')) {
         return res.status(500).json({
           success: false,
           message: "AI service not configured. Please check your environment variables."
         });
       }
-      
+
       return res.status(500).json({
         success: false,
         message: "Failed to generate article content. Please try again."
       });
     }
 
-   
-    console.log("Raw Gemini response:", generatedContent.substring(0, 200) + "...");
     const structuredContent = parseGeminiResponse(generatedContent, title);
-    console.log("Parsed content preview:", {
-      title: structuredContent.title,
-      contentLength: structuredContent.content?.length,
-      contentPreview: structuredContent.content?.substring(0, 100) + "...",
-      tags: structuredContent.tags
-    });
 
     
     const articleData = {
@@ -785,16 +766,8 @@ export const generateArticle = async (req, res) => {
       }
     };
 
-    console.log('Saving article to database...');
-    console.log('Article data preview:', {
-      title: articleData.title,
-      category: articleData.category,
-      region: articleData.region,
-      contentLength: articleData.content ? articleData.content.length : 0
-    });
-    
     const article = await Article.create(articleData);
-    console.log('✅ Article generated and saved:', article._id);
+    logger.info(`Article generated and saved: ${article._id}`);
 
    
     const transformedArticle = {
@@ -926,7 +899,7 @@ export const regenerateArticle = async (req, res) => {
       publishedAt: existingArticle.publishedAt
     });
     
-    console.log("Regenerating article with Gemini...");
+    logger.debug(`Regenerating article: ${id}`);
     
     const generatedContent = await generateWithGemini(generationPrompt);
 
@@ -960,7 +933,7 @@ export const regenerateArticle = async (req, res) => {
       { new: true }
     );
 
-    console.log('✅ Article regenerated successfully');
+    logger.info(`Article regenerated: ${id}`);
 
    
     const transformedArticle = {

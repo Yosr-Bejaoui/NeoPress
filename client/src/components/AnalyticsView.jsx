@@ -29,7 +29,6 @@ const AnalyticsView = () => {
 
  
       if (statsResponse.status === 'fulfilled') {
-        console.log('Analytics stats response:', statsResponse.value);
         setDashboardStats(statsResponse.value);
       } else {
         setDashboardStats({

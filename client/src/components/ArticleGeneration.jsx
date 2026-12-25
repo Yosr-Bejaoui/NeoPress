@@ -5,6 +5,7 @@ import { newsService, articleService } from '../services/api';
 
 
 const NEWS_SOURCES = [
+  { value: 'general', label: 'All Sources' },
   { value: 'tunisia', label: 'Tunisia News' },
   { value: 'mena', label: 'MENA Region' },
   { value: 'politics', label: 'Politics' },
@@ -105,15 +106,6 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
     setSuccess(false);
 
     try {
-      console.log('Generating article with data:', {
-        title: data.title,
-        category: data.category,
-        region: data.region,
-        language: data.language,
-        tone: data.tone,
-        hasSummary: !!data.summary
-      });
-
       if (!data.title || !data.category) {
         throw new Error('Title and category are required');
       }
@@ -127,7 +119,6 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
       }, 300);
 
       const result = await articleService.generateArticle(data);
-      console.log('✅ Article generated successfully:', result);
       
       clearInterval(interval);
       setProgress(100);
@@ -179,25 +170,42 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
     try {
       const limit = 50; // Reduced from 100
       let allArticles = [];
-      
-      console.log('Fetching news from selected sources...');
-      
-      // Only fetch from 3-4 sources instead of 10
-      const fetchPromises = [
-        newsService.getPopularNews().catch(err => {
-          console.error('Popular news error:', err);
+
+      const safeCall = (promise, label) =>
+        promise.catch(err => {
+          console.error(`${label} error:`, err);
           return { articles: [] };
-        }),
-        newsService.getWorldNews().catch(err => {
-          console.error('World news error:', err);
-          return { articles: [] };
-        }),
-        newsService.getTunisiaNews(limit).catch(err => {
-          console.error('Tunisia news error:', err);
-          return { articles: [] };
-        })
-      ];
-      
+        });
+
+      let fetchPromises;
+      switch (sourceType) {
+        case 'tunisia':
+          fetchPromises = [safeCall(newsService.getTunisiaNews(limit), 'Tunisia news')];
+          break;
+        case 'mena':
+          fetchPromises = [safeCall(newsService.getMenaNews(limit), 'MENA news')];
+          break;
+        case 'politics':
+        case 'tech':
+        case 'business':
+        case 'health':
+        case 'sports':
+        case 'entertainment':
+        case 'science':
+        case 'education':
+        case 'environment':
+          fetchPromises = [safeCall(newsService.getNewsByCategory(sourceType, limit), `${sourceType} news`)];
+          break;
+        case 'general':
+        default:
+          fetchPromises = [
+            safeCall(newsService.getPopularNews(), 'Popular news'),
+            safeCall(newsService.getWorldNews(), 'World news'),
+            safeCall(newsService.getTunisiaNews(limit), 'Tunisia news')
+          ];
+          break;
+      }
+
       const results = await Promise.all(fetchPromises);
       
       results.forEach(newsData => {
@@ -227,8 +235,6 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
         const dateB = new Date(b.publishedAt || b.createdAt || 0);
         return dateB - dateA;
       });
-      
-      console.log(`✅ Fetched ${filteredArticles.length} unique articles from all sources`);
       
       setNewsState(prev => ({ 
         ...prev, 
@@ -266,14 +272,7 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
   }, [formData.newsSource]);
 
   const { news, loading: newsLoading, error: newsError, lastFetched } = newsState;
-  const displayNews = useMemo(() => {
-    console.log('Displaying news:', {
-      totalArticles: news.length,
-      category: formData.category,
-      region: formData.region
-    });
-    return news;
-  }, [news]);
+  const displayNews = useMemo(() => news, [news]);
   const newsSources = NEWS_SOURCES;
 
   const validateForm = useCallback(() => {
@@ -289,16 +288,10 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
 
   const handleInputChange = useCallback((e) => {
     const { name, value } = e.target;
-    console.log(`Form input changed: ${name} = ${value}`);
     
-    setFormData(prev => {
-      const newData = { ...prev, [name]: value };
-      console.log('New form data:', newData);
-      return newData;
-    });
+    setFormData(prev => ({ ...prev, [name]: value }));
     
     if (name === 'newsSource' || name === 'category' || name === 'region') {
-      console.log(`${name} changed, clearing selection`);
       setUiState(prev => ({ 
         ...prev, 
         selectedNews: null,
@@ -459,7 +452,6 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
         };
 
         try {
-          console.log(`Generating article ${completedCount + 1}/${totalArticles}:`, newsItem.title);
           
           const response = await articleService.generateArticle(generationData);
           
@@ -470,7 +462,6 @@ const ArticleGeneration = ({ onBack, onArticleGenerated }) => {
           if (article) {
             generatedArticlesList.push(article);
             successfulArticles.add(newsItem.title);
-            console.log(`✅ Article ${completedCount}/${totalArticles} generated successfully`);
           }
         } catch (error) {
           console.error(`Failed to generate article for "${newsItem.title}":`, error);

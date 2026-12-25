@@ -1,15 +1,27 @@
 {
   "short_name": "NeoPress",
-  "name": "NeoPress - AI-Powered News Platform",
+  "name": "NeoPress — Tunisia & World in Three Languages",
   "icons": [
     {
-      "src": "ll.jpg",
-      "type": "image/jpeg",
-      "sizes": "192x192"
+      "src": "favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#F7F5F0",
+  "background_color": "#F7F5F0"
 }

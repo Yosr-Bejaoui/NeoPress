@@ -28,6 +28,7 @@ const I18N = {
     switchLang: 'fr',
     searchLabel: 'ابحث في العناوين',
     searchPlaceholder: 'اكتب كلمة للبحث…',
+    clearSearch: 'مسح البحث',
     noResults: 'لا توجد نتائج مطابقة.',
     noStories: 'لا توجد قصص منشورة في هذا القسم خلال الأيام الخمسة الماضية.',
     readAtSources: 'اقرأ الخبر من مصادره',
@@ -38,11 +39,31 @@ const I18N = {
       n === 1 ? 'بحسب مصدر واحد' : n === 2 ? 'بحسب مصدرين' : `بحسب ${n} مصادر`,
     backHome: 'العودة إلى الرئيسية',
     updated: 'آخر تحديث',
+    frontPage: 'الصفحة الأولى',
+    dailyBrief: 'موجز اليوم',
+    spotlightKicker: 'تغطية متعددة المصادر',
+    spotlightTitle: 'خبر واحد، لغات متعددة',
+    latestDispatches: 'أحدث الأخبار',
+    moreStories: 'مزيد من الأخبار',
+    storyCountLabel: (n) => (n === 1 ? 'خبر واحد' : n === 2 ? 'خبران' : `${n} أخبار`),
+    editionHome: 'الصفحة الأولى · تونس والعالم',
+    openSearchLabel: 'بحث في الأخبار',
+    closeSearchLabel: 'إغلاق البحث',
+    perspectives: (n) => (n === 1 ? 'مصدر واحد' : n === 2 ? 'مصدران' : `${n} مصادر`),
+    themeToggleLabel: 'تبديل الوضع الليلي والنهاري',
+    copyLink: 'نسخ الرابط',
+    linkCopied: 'تم النسخ',
+    footerSections: 'الأقسام',
+    footerInfo: 'معلومات',
     footerHow: 'كيف نعمل',
     footerAbout: 'عن NeoPress',
     footerPrivacy: 'الخصوصية',
     footerContact: 'اتصل بنا والتصحيحات',
     footerNote: 'يتم تجميع العناوين آلياً مع روابط مباشرة إلى المصادر الأصلية.',
+    regionNames: {
+      tunisia: 'تونس',
+      world: 'العالم'
+    },
     categories: {
       news: 'أخبار',
       tech: 'تكنولوجيا',
@@ -101,6 +122,7 @@ const I18N = {
     switchLang: 'ar',
     searchLabel: 'Rechercher un titre',
     searchPlaceholder: 'Saisir un mot-clé…',
+    clearSearch: 'Effacer la recherche',
     noResults: 'Aucun résultat correspondant.',
     noStories: 'Aucune histoire publiée dans cette rubrique au cours des 5 derniers jours.',
     readAtSources: 'Lire chez les sources',
@@ -110,11 +132,31 @@ const I18N = {
     reportedBy: (n) => (n === 1 ? 'Relayé par 1 source' : `Relayé par ${n} sources`),
     backHome: 'Retour à l’accueil',
     updated: 'Dernière mise à jour',
+    frontPage: 'À la une',
+    dailyBrief: 'L’essentiel',
+    spotlightKicker: 'Perspective multi-sources',
+    spotlightTitle: 'Une info, plusieurs langues',
+    latestDispatches: 'Dernières dépêches',
+    moreStories: 'Autres dépêches',
+    storyCountLabel: (n) => (n === 1 ? '1 article' : `${n} articles`),
+    editionHome: 'À la une · Tunisie & Monde',
+    openSearchLabel: 'Rechercher',
+    closeSearchLabel: 'Fermer la recherche',
+    perspectives: (n) => (n === 1 ? '1 perspective' : `${n} perspectives`),
+    themeToggleLabel: 'Changer de thème clair ou sombre',
+    copyLink: 'Copier le lien',
+    linkCopied: 'Lien copié',
+    footerSections: 'Rubriques',
+    footerInfo: 'Informations',
     footerHow: 'Comment nous travaillons',
     footerAbout: 'À propos',
     footerPrivacy: 'Confidentialité',
     footerContact: 'Contact et corrections',
     footerNote: 'Les titres sont regroupés automatiquement avec des liens directs vers les sources originales.',
+    regionNames: {
+      tunisia: 'Tunisie',
+      world: 'Monde'
+    },
     categories: {
       news: 'Actualités',
       tech: 'Tech',
@@ -223,26 +265,118 @@ const analyticsTag = ({ analyticsSnippetUrl, analyticsDomain }) => {
   return `<script defer data-domain="${escapeHtml(domain)}" src="${escapeHtml(url)}"></script>`;
 };
 
+const NEOPRESS_MARK_SVG = `<svg class="plate-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5.5 5.5H10.5L23.25 22.8V7.2C23.25 6.35 22.65 6.05 21.6 5.95V5.5H26.5V5.95C25.45 6.05 24.85 6.35 24.85 7.2V26.5H23.15L8.95 7.2V24.8C8.95 25.65 9.55 25.95 10.65 26.05V26.5H5.5V26.05C6.65 25.95 7.25 25.65 7.25 24.8V7.2C7.25 6.35 6.65 6.05 5.5 5.95V5.5Z" fill="currentColor"/></svg>`;
+
+const MOON_ICON_SVG = `<svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+const SUN_ICON_SVG = `<svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+
+const SEARCH_ICON_SVG = `<svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+
+const SEARCH_BTN_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+
+const CLEAR_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+
+const COPY_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+
+const WORDMARK_HTML = `<span class="brand-neo">Neo</span><span class="brand-press">Press</span>`;
+
+const THEME_INIT_SCRIPT = `<script>(function(){try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();</script>`;
+
+const THEME_TOGGLE_SCRIPT = `<script>
+(function(){
+  var btn = document.getElementById('np-theme-toggle');
+  if (btn) {
+    btn.addEventListener('click', function(){
+      var root = document.documentElement;
+      var isDark = root.classList.toggle('dark');
+      try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    });
+  }
+  document.addEventListener('error', function(e){
+    var target = e.target;
+    if (!target || target.tagName !== 'IMG') return;
+    var plate = target.closest('.editorial-plate');
+    if (plate) {
+      plate.classList.add('img-error');
+      return;
+    }
+    var hero = target.closest('.story-hero-media');
+    if (hero) {
+      hero.hidden = true;
+    }
+  }, true);
+})();
+</script>`;
+
+const copyLinkInlineScript = (lang) => {
+  const t = I18N[lang];
+  return `<script>
+(function(){
+  var btn = document.getElementById('np-copy-link');
+  var label = document.getElementById('np-copy-label');
+  if (!btn || !label) return;
+  var orig = ${JSON.stringify(t.copyLink)};
+  var done = ${JSON.stringify(t.linkCopied)};
+  btn.addEventListener('click', function(){
+    var url = btn.getAttribute('data-url') || window.location.href;
+    function finish(){
+      label.textContent = done;
+      setTimeout(function(){ label.textContent = orig; }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(finish).catch(function(){});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); finish(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>`;
+};
+
 const searchInlineScript = (lang, basePath) => {
   const labels = I18N[lang];
   return `<script>
 (function(){
+  var toggleBtn = document.getElementById('np-search-toggle');
+  var drawer = document.getElementById('np-search-drawer');
+  var closeBtn = document.getElementById('np-search-close');
   var input = document.getElementById('np-search-input');
+  var resultsWrap = document.getElementById('np-search-results-wrap');
   var results = document.getElementById('np-search-results');
-  if (!input || !results) return;
+  var clearBtn = document.getElementById('np-search-clear');
+  if (!drawer || !input || !results || !resultsWrap) return;
   var index = null;
   var loading = false;
+  var timer = null;
+  function updateClear(){
+    if (clearBtn) clearBtn.hidden = !input.value.trim();
+  }
+  function openDrawer(){
+    drawer.hidden = false;
+    setTimeout(function(){ input.focus(); }, 20);
+  }
+  function closeDrawer(){
+    drawer.hidden = true;
+    resultsWrap.hidden = true;
+  }
   function render(items){
     results.textContent = '';
     if (!items.length){
       var li = document.createElement('li');
       var span = document.createElement('span');
-      span.style.display = 'block';
-      span.style.padding = '0.6rem 0.75rem';
+      span.className = 'search-empty';
       span.textContent = ${JSON.stringify(labels.noResults)};
       li.appendChild(span);
       results.appendChild(li);
-      results.hidden = false;
+      resultsWrap.hidden = false;
       return;
     }
     items.slice(0, 8).forEach(function(item){
@@ -252,25 +386,27 @@ const searchInlineScript = (lang, basePath) => {
       var title = document.createElement('span');
       title.textContent = item.title;
       var cat = document.createElement('span');
-      cat.className = 'badge';
-      cat.textContent = item.category;
+      cat.className = 'search-result-cat';
+      cat.textContent = (${JSON.stringify(labels.categories)})[item.category] || item.category || '';
       a.appendChild(title);
       a.appendChild(cat);
       li.appendChild(a);
       results.appendChild(li);
     });
-    results.hidden = false;
+    resultsWrap.hidden = false;
   }
   function filter(){
     var q = input.value.trim().toLowerCase();
-    if (!q || !index){ results.hidden = true; return; }
+    updateClear();
+    if (!q || !index){ resultsWrap.hidden = true; return; }
     var matched = index.filter(function(item){
       return (item.title || '').toLowerCase().indexOf(q) !== -1 ||
              (item.category || '').toLowerCase().indexOf(q) !== -1;
     });
     render(matched);
   }
-  input.addEventListener('input', function(){
+  function handleInput(){
+    updateClear();
     if (!index && !loading){
       loading = true;
       fetch(${JSON.stringify(`${basePath}search-${lang}.json`)})
@@ -280,6 +416,37 @@ const searchInlineScript = (lang, basePath) => {
       return;
     }
     filter();
+  }
+  if (toggleBtn){
+    toggleBtn.addEventListener('click', function(){
+      if (drawer.hidden) openDrawer();
+      else closeDrawer();
+    });
+  }
+  if (closeBtn){
+    closeBtn.addEventListener('click', closeDrawer);
+  }
+  input.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(handleInput, 120);
+  });
+  if (clearBtn){
+    clearBtn.addEventListener('click', function(){
+      input.value = '';
+      updateClear();
+      resultsWrap.hidden = true;
+      input.focus();
+    });
+  }
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target && e.target.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey){
+      e.preventDefault();
+      openDrawer();
+    } else if (e.key === 'Escape' && !drawer.hidden){
+      closeDrawer();
+    }
   });
 })();
 </script>`;
@@ -295,9 +462,14 @@ const renderLayout = ({
   siteUrl,
   basePath,
   bodyHtml,
+  fullBleedMain = false,
   includeSearch = false,
+  includeCopyLink = false,
   analytics,
-  noindex = true
+  noindex = true,
+  hasOgImage = false,
+  hasFaviconSvg = false,
+  hasAppleIcon = false
 }) => {
   const t = I18N[lang];
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} — ${t.tagline}`;
@@ -306,6 +478,7 @@ const renderLayout = ({
   const altUrl = `${basePath}${altPath.replace(/^\/+/, '')}`;
   const altHrefAbs = `${siteUrl}${altUrl}`;
   const rssAbs = `${siteUrl}${basePath}feed.xml`;
+  const ogImageAbs = `${siteUrl}${basePath}og-image.jpg`;
   const navItems = [
     { key: 'home', label: t.navHome, href: `${basePath}${lang}/` },
     { key: 'tunisia', label: t.navTunisia, href: `${basePath}${lang}/tunisia/` },
@@ -313,7 +486,15 @@ const renderLayout = ({
     { key: 'world', label: t.navWorld, href: `${basePath}${lang}/world/` }
   ];
   const fontsHref =
-    'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap';
+    'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+  const navLinksHtml = navItems
+    .map(
+      (item) =>
+        `<a href="${escapeHtml(item.href)}"${
+          currentNav === item.key ? ' aria-current="page"' : ''
+        }>${escapeHtml(item.label)}</a>`
+    )
+    .join('\n        ');
 
   return `<!doctype html>
 <html lang="${lang}" dir="${t.dir}">
@@ -326,12 +507,20 @@ const renderLayout = ({
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
   <link rel="alternate" hreflang="${altLang}" href="${escapeHtml(altHrefAbs)}">
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE_NAME)} RSS" href="${escapeHtml(rssAbs)}">
+  ${hasFaviconSvg ? `<link rel="icon" type="image/svg+xml" href="${escapeHtml(`${basePath}favicon.svg`)}">` : ''}
+  ${hasAppleIcon ? `<link rel="apple-touch-icon" sizes="180x180" href="${escapeHtml(`${basePath}apple-touch-icon.png`)}">` : ''}
   <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}">
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description || t.tagline)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
   <meta property="og:locale" content="${escapeHtml(t.locale)}">
+  ${hasOgImage ? `<meta property="og:image" content="${escapeHtml(ogImageAbs)}">` : ''}
+  <meta name="twitter:card" content="${hasOgImage ? 'summary_large_image' : 'summary'}">
+  <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
+  <meta name="twitter:description" content="${escapeHtml(description || t.tagline)}">
+  ${hasOgImage ? `<meta name="twitter:image" content="${escapeHtml(ogImageAbs)}">` : ''}
+  ${THEME_INIT_SCRIPT}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="${escapeHtml(fontsHref)}">
@@ -343,37 +532,94 @@ const renderLayout = ({
   <header class="site-header">
     <div class="container">
       <div class="header-inner">
-        <a class="brand" href="${escapeHtml(`${basePath}${lang}/`)}">${escapeHtml(SITE_NAME)}</a>
-        <a class="lang-switch" href="${escapeHtml(altUrl)}" hreflang="${altLang}" lang="${altLang}">${escapeHtml(t.switchLabel)}</a>
+        <a class="brand" href="${escapeHtml(`${basePath}${lang}/`)}" aria-label="${escapeHtml(SITE_NAME)}">${WORDMARK_HTML}</a>
+        <nav class="site-nav" aria-label="Primary">
+          ${navLinksHtml}
+        </nav>
+        <div class="header-controls">
+          ${
+            includeSearch
+              ? `<button id="np-search-toggle" class="icon-btn" type="button" aria-label="${escapeHtml(t.openSearchLabel)}" title="${escapeHtml(t.openSearchLabel)} (/)">${SEARCH_BTN_ICON_SVG}</button>`
+              : ''
+          }
+          <a class="lang-switch" href="${escapeHtml(altUrl)}" hreflang="${altLang}" lang="${altLang}">${escapeHtml(t.switchLabel)}</a>
+          <button id="np-theme-toggle" class="icon-btn theme-toggle" type="button" aria-label="${escapeHtml(t.themeToggleLabel)}" title="${escapeHtml(t.themeToggleLabel)}">
+            ${MOON_ICON_SVG}
+            ${SUN_ICON_SVG}
+          </button>
+        </div>
       </div>
-      <nav class="site-nav" aria-label="Primary">
-        ${navItems
-          .map(
-            (item) =>
-              `<a href="${escapeHtml(item.href)}"${
-                currentNav === item.key ? ' aria-current="page"' : ''
-              }>${escapeHtml(item.label)}</a>`
-          )
-          .join('\n        ')}
-      </nav>
     </div>
   </header>
-  <main id="main-content" class="container">
+  ${
+    includeSearch
+      ? `<section id="np-search-drawer" class="search-drawer" aria-label="${escapeHtml(t.searchLabel)}" hidden>
+    <div class="container">
+      <div class="search-drawer-inner">
+        ${SEARCH_ICON_SVG}
+        <label class="sr-only" for="np-search-input">${escapeHtml(t.searchLabel)}</label>
+        <input id="np-search-input" type="search" placeholder="${escapeHtml(t.searchPlaceholder)}" autocomplete="off">
+        <button id="np-search-clear" class="search-clear" type="button" hidden>${escapeHtml(t.clearSearch)}</button>
+        <button id="np-search-close" class="icon-btn" type="button" aria-label="${escapeHtml(t.closeSearchLabel)}">${CLEAR_ICON_SVG}</button>
+      </div>
+    </div>
+    <div id="np-search-results-wrap" class="search-results-wrap" hidden>
+      <div class="container">
+        <ul id="np-search-results" class="search-results"></ul>
+      </div>
+    </div>
+  </section>`
+      : ''
+  }
+  <nav class="mobile-nav" aria-label="Sections">
+    <div class="container">
+      <div class="mobile-nav-inner">
+        ${navLinksHtml}
+      </div>
+    </div>
+  </nav>
+  <main id="main-content"${fullBleedMain ? '' : ' class="container"'}>
     ${bodyHtml}
   </main>
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-links">
-        <a href="${escapeHtml(`${basePath}${lang}/how-we-work/`)}">${escapeHtml(t.footerHow)}</a>
-        <a href="${escapeHtml(`${basePath}${lang}/about/`)}">${escapeHtml(t.footerAbout)}</a>
-        <a href="${escapeHtml(`${basePath}${lang}/privacy/`)}">${escapeHtml(t.footerPrivacy)}</a>
-        <a href="${escapeHtml(`${basePath}${lang}/contact/`)}">${escapeHtml(t.footerContact)}</a>
-        <a href="${escapeHtml(`${basePath}feed.xml`)}">RSS</a>
+      <div class="footer-grid">
+        <div>
+          <a class="brand footer-brand" href="${escapeHtml(`${basePath}${lang}/`)}" aria-label="${escapeHtml(SITE_NAME)}">${WORDMARK_HTML}</a>
+          <p class="footer-tagline">${escapeHtml(t.tagline)}</p>
+        </div>
+        <div>
+          <h4 class="footer-heading">${escapeHtml(t.footerSections)}</h4>
+          <ul class="footer-links">
+            ${navItems
+              .slice(1)
+              .map(
+                (item) =>
+                  `<li><a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a></li>`
+              )
+              .join('\n            ')}
+            <li><a href="${escapeHtml(`${basePath}feed.xml`)}">RSS</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-heading">${escapeHtml(t.footerInfo)}</h4>
+          <ul class="footer-links">
+            <li><a href="${escapeHtml(`${basePath}${lang}/how-we-work/`)}">${escapeHtml(t.footerHow)}</a></li>
+            <li><a href="${escapeHtml(`${basePath}${lang}/about/`)}">${escapeHtml(t.footerAbout)}</a></li>
+            <li><a href="${escapeHtml(`${basePath}${lang}/privacy/`)}">${escapeHtml(t.footerPrivacy)}</a></li>
+            <li><a href="${escapeHtml(`${basePath}${lang}/contact/`)}">${escapeHtml(t.footerContact)}</a></li>
+          </ul>
+        </div>
       </div>
-      <p>${escapeHtml(t.footerNote)}</p>
+      <div class="footer-bottom">
+        <p>${escapeHtml(t.footerNote)}</p>
+        <p class="tabular-nums">© ${new Date().getUTCFullYear()} ${escapeHtml(SITE_NAME)}</p>
+      </div>
     </div>
   </footer>
+  ${THEME_TOGGLE_SCRIPT}
   ${includeSearch ? searchInlineScript(lang, basePath) : ''}
+  ${includeCopyLink ? copyLinkInlineScript(lang) : ''}
 </body>
 </html>
 `;
@@ -382,6 +628,11 @@ const renderLayout = ({
 const categoryLabel = (story, lang) => {
   const t = I18N[lang];
   return t.categories[story.category] || t.categories[story.region] || story.category || '';
+};
+
+const regionLabel = (story, lang) => {
+  const t = I18N[lang];
+  return t.regionNames[story.region] || '';
 };
 
 const verifiedSummaryText = (story, lang) => {
@@ -398,23 +649,99 @@ const verifiedSummaryText = (story, lang) => {
   return null;
 };
 
-const renderStoryCard = (story, lang, basePath, { lead = false } = {}) => {
+const uniqueOutlets = (story) => {
+  const seen = new Set();
+  const names = [];
+  for (const src of story.sources || []) {
+    const name = String(src.outletName || '').trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      names.push(name);
+    }
+  }
+  return names;
+};
+
+const renderMetaLine = (story, lang, summary) => {
+  const t = I18N[lang];
+  const dateIso = new Date(story.lastUpdatedAt).toISOString();
+  const dateText = formatDate(story.lastUpdatedAt, lang);
+  const parts = [`<span class="meta-cat">${escapeHtml(categoryLabel(story, lang))}</span>`];
+  if (dateText) {
+    parts.push(`<time class="tabular-nums" datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time>`);
+  }
+  if (!summary) {
+    parts.push(`<span class="meta-note">${escapeHtml(t.headlineOnlyLabel)}</span>`);
+  }
+  return `<div class="meta">${parts.join('<span class="sep" aria-hidden="true">·</span>')}</div>`;
+};
+
+const renderStoryFoot = (story, lang) => {
+  const t = I18N[lang];
+  const sourceCount = story.sources.length || story.sourceCount || 0;
+  const outlets = uniqueOutlets(story);
+  const extraOutlets = outlets.length > 1 ? outlets.slice(0, 3).join(' · ') : '';
+  return `<div class="story-foot">
+    <span class="source-count tabular-nums">${escapeHtml(t.reportedBy(sourceCount))}</span>
+    ${extraOutlets ? `<span class="sep" aria-hidden="true">·</span><span class="source-outlets-inline">${escapeHtml(extraOutlets)}</span>` : ''}
+  </div>`;
+};
+
+const formatDatelineDate = (dateValue, lang) => {
+  const date = new Date(dateValue || Date.now());
+  if (Number.isNaN(date.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-TN' : 'fr-FR', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'Africa/Tunis'
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+};
+
+const renderEditorialPlate = (story, lang, href, sizeClass) => {
+  const cat = categoryLabel(story, lang);
+  const reg = regionLabel(story, lang);
+  const originOutlet = story.headlineOutlet || '';
+  const safeImg = safeExternalUrl(story.imageUrl);
+  const loadingAttr = sizeClass === 'plate-lead' ? 'eager' : 'lazy';
+  const fallbackHtml = `<div class="plate-fallback">
+      <div class="plate-top">
+        ${NEOPRESS_MARK_SVG}
+        ${reg ? `<span class="plate-region">${escapeHtml(reg)}</span>` : ''}
+      </div>
+      <div class="plate-bottom">
+        <p class="plate-category">${escapeHtml(cat)}</p>
+        ${originOutlet ? `<p class="plate-outlet">${escapeHtml(originOutlet)}</p>` : ''}
+      </div>
+    </div>`;
+
+  if (safeImg) {
+    return `<a class="editorial-plate ${sizeClass} has-photo" href="${escapeHtml(href)}" aria-label="${escapeHtml(story.title)}">
+    <img class="plate-img" src="${escapeHtml(safeImg)}" alt="${escapeHtml(story.title)}" loading="${loadingAttr}" referrerpolicy="no-referrer">
+    ${fallbackHtml}
+  </a>`;
+  }
+
+  return `<a class="editorial-plate ${sizeClass}" href="${escapeHtml(href)}" aria-label="${escapeHtml(story.title)}">
+    ${fallbackHtml}
+  </a>`;
+};
+
+const renderLeadStory = (story, lang, basePath) => {
   const t = I18N[lang];
   const href = `${basePath}${lang}/story/${story.publicId}/`;
   const summary = verifiedSummaryText(story, lang);
-  const dateIso = new Date(story.lastUpdatedAt).toISOString();
-  const dateText = formatDate(story.lastUpdatedAt, lang);
-  const sourceCount = story.sources.length || story.sourceCount || 0;
-  const headingTag = lead ? 'h2' : 'h3';
   const originOutlet = story.headlineOutlet || '';
 
-  return `<article class="${lead ? 'lead-card' : 'story-card'}">
-  <div class="meta">
-    <span class="badge">${escapeHtml(categoryLabel(story, lang))}</span>
-    ${!summary ? `<span class="headline-only-badge">${escapeHtml(t.headlineOnlyLabel)}</span>` : ''}
-    <time datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time>
-  </div>
-  <${headingTag}><a href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></${headingTag}>
+  return `<article class="lead-story group">
+  ${renderEditorialPlate(story, lang, href, 'plate-lead')}
+  ${renderMetaLine(story, lang, summary)}
+  <h2><a class="editorial-link" href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></h2>
   ${
     !summary && originOutlet
       ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
@@ -425,69 +752,264 @@ const renderStoryCard = (story, lang, basePath, { lead = false } = {}) => {
       ? `<p class="summary-text">${escapeHtml(summary)}</p>`
       : `<p class="headline-only-note">${escapeHtml(t.readAtSources)}</p>`
   }
-  <div class="source-count">${escapeHtml(t.reportedBy(sourceCount))}</div>
+  ${renderStoryFoot(story, lang)}
 </article>`;
 };
 
-const renderSearchBox = (lang) => {
+const renderDailyBrief = (stories, lang, basePath) => {
+  if (!stories.length) return '';
   const t = I18N[lang];
-  return `<section class="search-box" aria-label="${escapeHtml(t.searchLabel)}">
-  <label for="np-search-input">${escapeHtml(t.searchLabel)}</label>
-  <input id="np-search-input" type="search" placeholder="${escapeHtml(t.searchPlaceholder)}" autocomplete="off">
-  <ul id="np-search-results" class="search-results" hidden></ul>
+  const itemsHtml = stories
+    .map((story, idx) => {
+      const href = `${basePath}${lang}/story/${story.publicId}/`;
+      const dateText = formatDate(story.lastUpdatedAt, lang);
+      const sourceCount = story.sources.length || story.sourceCount || 0;
+      const origin = story.headlineOutlet || categoryLabel(story, lang);
+      return `<li>
+        <a class="brief-item group" href="${escapeHtml(href)}">
+          <span class="brief-num tabular-nums" aria-hidden="true">0${idx + 1}</span>
+          <div class="brief-body">
+            <h3><span class="editorial-link">${escapeHtml(story.title)}</span></h3>
+            <div class="meta tabular-nums">
+              <span>${escapeHtml(origin)}</span>
+              ${dateText ? `<span class="sep" aria-hidden="true">·</span><span>${escapeHtml(dateText)}</span>` : ''}
+              <span class="sep" aria-hidden="true">·</span>
+              <span class="source-count">${escapeHtml(t.reportedBy(sourceCount))}</span>
+            </div>
+          </div>
+        </a>
+      </li>`;
+    })
+    .join('\n      ');
+
+  return `<aside class="daily-brief" aria-label="${escapeHtml(t.dailyBrief)}">
+  <div class="brief-header">
+    <h2>${escapeHtml(t.dailyBrief)}</h2>
+    <span class="brief-range tabular-nums">01–0${stories.length}</span>
+  </div>
+  <ol class="brief-list">
+    ${itemsHtml}
+  </ol>
+</aside>`;
+};
+
+const renderSpotlightBand = (stories, lang, basePath) => {
+  const candidates = stories.filter((s) => (s.sources?.length || s.sourceCount || 0) > 1);
+  if (!candidates.length) return '';
+  const t = I18N[lang];
+  const spotlight = candidates.slice(0, 3);
+  const colsHtml = spotlight
+    .map((story) => {
+      const href = `${basePath}${lang}/story/${story.publicId}/`;
+      const sourceCount = story.sources.length || story.sourceCount || 0;
+      const reg = regionLabel(story, lang);
+      const dateText = formatDate(story.lastUpdatedAt, lang);
+      const sourcesHtml = (story.sources || [])
+        .slice(0, 3)
+        .map((src) => {
+          const langCode = String(src.language || '').trim().toUpperCase();
+          return `<li>
+            <a href="${escapeHtml(href)}">
+              <div class="spotlight-src-meta">
+                <strong>${escapeHtml(src.outletName)}</strong>
+                ${langCode ? `<span class="sep" aria-hidden="true">·</span><span class="tabular-nums">${escapeHtml(langCode)}</span>` : ''}
+              </div>
+              <p class="spotlight-src-title">${escapeHtml(src.title)}</p>
+            </a>
+          </li>`;
+        })
+        .join('\n        ');
+
+      return `<article class="spotlight-col">
+        <div class="meta tabular-nums">
+          <span class="meta-cat">${escapeHtml(t.perspectives(sourceCount))}</span>
+          ${reg ? `<span class="sep" aria-hidden="true">·</span><span>${escapeHtml(reg)}</span>` : ''}
+          ${dateText ? `<span class="sep" aria-hidden="true">·</span><span>${escapeHtml(dateText)}</span>` : ''}
+        </div>
+        <h3><a class="editorial-link" href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></h3>
+        ${sourcesHtml ? `<ul class="spotlight-sources">\n        ${sourcesHtml}\n      </ul>` : ''}
+      </article>`;
+    })
+    .join('\n      ');
+
+  return `<section class="spotlight-band" aria-label="${escapeHtml(t.spotlightTitle)}">
+  <div class="container">
+    <div class="spotlight-head">
+      <div>
+        <p class="spotlight-kicker">${escapeHtml(t.spotlightKicker)}</p>
+        <h2>${escapeHtml(t.spotlightTitle)}</h2>
+      </div>
+    </div>
+    <div class="spotlight-grid">
+      ${colsHtml}
+    </div>
+  </div>
 </section>`;
 };
 
-const renderListingBody = (stories, lang, basePath, heading = null) => {
+const renderStoryCard = (story, lang, basePath) => {
   const t = I18N[lang];
-  const parts = [];
-  if (heading) parts.push(`<h1 class="page-title">${escapeHtml(heading)}</h1>`);
-  parts.push(renderSearchBox(lang));
-  if (stories.length === 0) {
-    parts.push(`<p class="empty-state">${escapeHtml(t.noStories)}</p>`);
-    return parts.join('\n');
+  const href = `${basePath}${lang}/story/${story.publicId}/`;
+  const summary = verifiedSummaryText(story, lang);
+  const originOutlet = story.headlineOutlet || '';
+
+  return `<article class="story-card group">
+  ${renderEditorialPlate(story, lang, href, 'plate-feature')}
+  ${renderMetaLine(story, lang, summary)}
+  <h3><a class="editorial-link" href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></h3>
+  ${
+    !summary && originOutlet
+      ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
+      : ''
   }
+  ${
+    summary
+      ? `<p class="summary-text">${escapeHtml(summary)}</p>`
+      : `<p class="headline-only-note">${escapeHtml(t.readAtSources)}</p>`
+  }
+  ${renderStoryFoot(story, lang)}
+</article>`;
+};
+
+const renderDispatchRow = (story, lang, basePath) => {
+  const t = I18N[lang];
+  const href = `${basePath}${lang}/story/${story.publicId}/`;
+  const summary = verifiedSummaryText(story, lang);
+  const originOutlet = story.headlineOutlet || '';
+  const sourceCount = story.sources.length || story.sourceCount || 0;
+
+  return `<article class="dispatch-row group">
+  <div class="dispatch-main">
+    ${renderMetaLine(story, lang, summary)}
+    <h3><a class="editorial-link" href="${escapeHtml(href)}">${escapeHtml(story.title)}</a></h3>
+    ${
+      !summary && originOutlet
+        ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
+        : ''
+    }
+  </div>
+  <div class="dispatch-aside">
+    <span class="source-count tabular-nums">${escapeHtml(t.reportedBy(sourceCount))}</span>
+  </div>
+</article>`;
+};
+
+const renderListingBody = (stories, lang, basePath, heading = null, updatedAt = null) => {
+  const t = I18N[lang];
+  const editionDate = formatDatelineDate(updatedAt, lang);
+  const updatedTime = updatedAt ? formatDate(updatedAt, lang) : '';
+  const datelineHtml = heading
+    ? `<div class="dateline">
+    <div class="dateline-left">
+      <h1 class="section-heading">${escapeHtml(heading)}</h1>
+    </div>
+    <div class="dateline-right tabular-nums">
+      ${updatedTime ? `<span>${escapeHtml(t.updated)}: ${escapeHtml(updatedTime)}</span><span class="sep" aria-hidden="true">·</span>` : ''}
+      <span>${escapeHtml(t.storyCountLabel(stories.length))}</span>
+    </div>
+  </div>`
+    : `<div class="dateline">
+    <div class="dateline-left tabular-nums">
+      <span class="dateline-date">${escapeHtml(editionDate)}</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>${escapeHtml(t.editionHome)}</span>
+    </div>
+    <div class="dateline-right tabular-nums">
+      <span>${escapeHtml(t.storyCountLabel(stories.length))}</span>
+    </div>
+  </div>`;
+
+  if (stories.length === 0) {
+    return `<div class="container">
+  ${datelineHtml}
+  <p class="empty-state">${escapeHtml(t.noStories)}</p>
+</div>`;
+  }
+
   const [lead, ...rest] = stories;
-  parts.push(renderStoryCard(lead, lang, basePath, { lead: true }));
-  if (rest.length > 0) {
-    parts.push(
-      `<section class="story-grid">\n${rest
+  const briefStories = rest.slice(0, 5);
+  const featurePair = rest.length > 5 ? rest.slice(5, 7) : rest.slice(0, 2);
+  const wireStories = rest.length > 5 ? rest.slice(7) : rest.slice(2);
+  const spotlightHtml = renderSpotlightBand(stories, lang, basePath);
+
+  const lowerParts = [];
+  if (featurePair.length > 0 || wireStories.length > 0) {
+    lowerParts.push(
+      `<div class="section-bar"><h2>${escapeHtml(t.latestDispatches)}</h2></div>`
+    );
+  }
+  if (featurePair.length > 0) {
+    lowerParts.push(
+      `<section class="feature-pair">\n${featurePair
         .map((story) => renderStoryCard(story, lang, basePath))
         .join('\n')}\n</section>`
     );
   }
-  return parts.join('\n');
+  if (wireStories.length > 0) {
+    lowerParts.push(
+      `<section class="dispatch-list">\n${wireStories
+        .map((story) => renderDispatchRow(story, lang, basePath))
+        .join('\n')}\n</section>`
+    );
+  }
+
+  return `<div class="container">
+  ${datelineHtml}
+  <div class="front-spread">
+    ${renderLeadStory(lead, lang, basePath)}
+    ${renderDailyBrief(briefStories, lang, basePath)}
+  </div>
+</div>
+${spotlightHtml}
+${lowerParts.length > 0 ? `<div class="container">\n${lowerParts.join('\n')}\n</div>` : ''}`;
 };
 
-const renderStoryDetailBody = (story, lang, basePath) => {
+const renderStoryDetailBody = (story, lang, basePath, canonicalUrl) => {
   const t = I18N[lang];
   const summary = verifiedSummaryText(story, lang);
   const dateIso = new Date(story.lastUpdatedAt).toISOString();
   const dateText = formatDate(story.lastUpdatedAt, lang);
   const originOutlet = story.headlineOutlet || '';
+  const sectionKey = story.category === 'tech' ? 'tech' : story.region;
+  const sectionLabel =
+    sectionKey === 'tunisia'
+      ? t.navTunisia
+      : sectionKey === 'tech'
+        ? t.navTech
+        : sectionKey === 'world'
+          ? t.navWorld
+          : '';
+  const sectionHref = sectionLabel ? `${basePath}${lang}/${sectionKey}/` : '';
   const sourceItemsHtml = story.sources
     .map((src) => {
       const safeUrl = safeExternalUrl(src.url);
+      const langCode = String(src.language || '').trim().toUpperCase();
       const linkHtml = safeUrl
-        ? `<a href="${escapeHtml(safeUrl)}" rel="noopener noreferrer" target="_blank">${escapeHtml(src.title)}</a>`
+        ? `<a class="source-link" href="${escapeHtml(safeUrl)}" rel="noopener noreferrer" target="_blank"><span>${escapeHtml(src.title)}</span><span class="source-arrow" aria-hidden="true">↗</span></a>`
         : `<span>${escapeHtml(src.title)}</span>`;
       return `<li class="source-item">
         <div class="source-item-head">
           <span class="source-outlet">${escapeHtml(src.outletName)}</span>
-          <span class="lang-tag">${escapeHtml(String(src.language || '').toUpperCase())}</span>
+          ${langCode ? `<span class="sep" aria-hidden="true">·</span><span>${escapeHtml(langCode)}</span>` : ''}
         </div>
         <div>${linkHtml}</div>
       </li>`;
     })
     .join('\n');
 
-  return `<p><a href="${escapeHtml(`${basePath}${lang}/`)}">${escapeHtml(t.backHome)}</a></p>
+  const heroImg = safeExternalUrl(story.imageUrl);
+  return `<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="${escapeHtml(`${basePath}${lang}/`)}">${escapeHtml(t.navHome)}</a>
+  ${sectionLabel ? `<span class="sep" aria-hidden="true">/</span><a href="${escapeHtml(sectionHref)}">${escapeHtml(sectionLabel)}</a>` : ''}
+</nav>
 <article class="story-detail">
   <div class="meta">
-    <span class="badge">${escapeHtml(categoryLabel(story, lang))}</span>
-    ${!summary ? `<span class="headline-only-badge">${escapeHtml(t.headlineOnlyLabel)}</span>` : ''}
-    <span>${escapeHtml(t.updated)}: <time datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time></span>
-    <span class="source-count">${escapeHtml(t.reportedBy(story.sources.length || story.sourceCount || 0))}</span>
+    <span class="meta-cat">${escapeHtml(categoryLabel(story, lang))}</span>
+    ${!summary ? `<span class="sep" aria-hidden="true">·</span><span class="meta-note">${escapeHtml(t.headlineOnlyLabel)}</span>` : ''}
+    <span class="sep" aria-hidden="true">·</span>
+    <span>${escapeHtml(t.updated)}: <time class="tabular-nums" datetime="${escapeHtml(dateIso)}">${escapeHtml(dateText)}</time></span>
+    <span class="sep" aria-hidden="true">·</span>
+    <span class="source-count tabular-nums">${escapeHtml(t.reportedBy(story.sources.length || story.sourceCount || 0))}</span>
   </div>
   <h1>${escapeHtml(story.title)}</h1>
   ${
@@ -495,6 +1017,17 @@ const renderStoryDetailBody = (story, lang, basePath) => {
       ? `<p class="headline-origin">${escapeHtml(t.headlineFrom(originOutlet))}</p>`
       : ''
   }
+  ${
+    heroImg
+      ? `<div class="story-hero-media"><img src="${escapeHtml(heroImg)}" alt="${escapeHtml(story.title)}" loading="eager" referrerpolicy="no-referrer"></div>`
+      : ''
+  }
+  <div class="story-actions">
+    <button id="np-copy-link" class="copy-link-btn" type="button" data-url="${escapeHtml(canonicalUrl)}">
+      ${COPY_ICON_SVG}
+      <span id="np-copy-label">${escapeHtml(t.copyLink)}</span>
+    </button>
+  </div>
   <div class="summary-box">
     ${
       summary
@@ -589,27 +1122,33 @@ const buildRobotsTxt = (siteUrl, basePath, noindex) =>
     ? `User-agent: *\nDisallow: /\n`
     : `User-agent: *\nAllow: /\nSitemap: ${siteUrl}${basePath}sitemap.xml\n`;
 
-const build404Html = (basePath, noindex) => `<!doctype html>
+const build404Html = (basePath, noindex, { hasFaviconSvg = false } = {}) => `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${noindex ? '<meta name="robots" content="noindex">' : ''}
   <title>404 | ${escapeHtml(SITE_NAME)}</title>
+  ${hasFaviconSvg ? `<link rel="icon" type="image/svg+xml" href="${escapeHtml(`${basePath}favicon.svg`)}">` : ''}
+  ${THEME_INIT_SCRIPT}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="${escapeHtml(`${basePath}styles.css`)}">
 </head>
 <body>
-  <main class="container" style="padding-block: 4rem; text-align: center;">
-    <article class="prose" style="margin-inline: auto;">
+  <main class="container">
+    <div class="not-found">
+      <a class="brand" href="${escapeHtml(`${basePath}ar/`)}" aria-label="${escapeHtml(SITE_NAME)}" style="margin-block-end: 1.5rem;">${WORDMARK_HTML}</a>
       <h1>404</h1>
       <p>الصفحة غير موجودة.</p>
       <p lang="fr" dir="ltr">Cette page n’existe pas.</p>
-      <p>
+      <p style="margin-block-start: 1.5rem;">
         <a href="${escapeHtml(`${basePath}ar/`)}">العودة إلى الرئيسية</a>
-        &nbsp;·&nbsp;
+        <span class="sep" aria-hidden="true"> · </span>
         <a href="${escapeHtml(`${basePath}fr/`)}" lang="fr">Retour à l’accueil</a>
       </p>
-    </article>
+    </div>
   </main>
 </body>
 </html>
@@ -648,6 +1187,7 @@ export const normalizeStories = (rawStories, now = Date.now()) => {
       title: String(story.title || '').trim(),
       region: String(story.region || '').trim(),
       category: String(story.category || '').trim(),
+      imageUrl: safeExternalUrl(story.imageUrl),
       lastUpdatedAt: new Date(story.lastUpdatedAt).toISOString(),
       sourceCount: Array.isArray(story.sources)
         ? story.sources.length
@@ -713,7 +1253,21 @@ export const buildSite = (rawStories, options = {}) => {
   const css = fs.readFileSync(cssPath, 'utf8');
   writeFile(outDir, 'styles.css', css);
 
+  // Copy brand icons & social share image from client/public when present
+  const copyAsset = (filename) => {
+    const src = path.join(repoRoot, 'client', 'public', filename);
+    if (!fs.existsSync(src)) return false;
+    fs.copyFileSync(src, path.join(outDir, filename));
+    return true;
+  };
+  const assetFlags = {
+    hasFaviconSvg: copyAsset('favicon.svg'),
+    hasAppleIcon: copyAsset('apple-touch-icon.png'),
+    hasOgImage: copyAsset('og-image.jpg')
+  };
+
   const stories = normalizeStories(rawStories, now);
+  const latestUpdate = stories.length ? stories[0].lastUpdatedAt : null;
   const sitemapRoutes = [];
   let pageCount = 0;
 
@@ -731,10 +1285,12 @@ export const buildSite = (rawStories, options = {}) => {
       currentNav: 'home',
       siteUrl,
       basePath,
-      bodyHtml: renderListingBody(stories, lang, basePath),
+      bodyHtml: renderListingBody(stories, lang, basePath, null, latestUpdate),
+      fullBleedMain: true,
       includeSearch: true,
       analytics,
-      noindex
+      noindex,
+      ...assetFlags
     });
     writeFile(outDir, `${lang}/index.html`, homeHtml);
     sitemapRoutes.push(`/${lang}/`);
@@ -755,6 +1311,7 @@ export const buildSite = (rawStories, options = {}) => {
           : section === 'tech'
             ? t.navTech
             : t.navWorld;
+      const sectionUpdated = sectionStories.length ? sectionStories[0].lastUpdatedAt : latestUpdate;
       const html = renderLayout({
         lang,
         title: sectionLabel,
@@ -764,10 +1321,12 @@ export const buildSite = (rawStories, options = {}) => {
         currentNav: section,
         siteUrl,
         basePath,
-        bodyHtml: renderListingBody(sectionStories, lang, basePath, sectionLabel),
+        bodyHtml: renderListingBody(sectionStories, lang, basePath, sectionLabel, sectionUpdated),
+        fullBleedMain: true,
         includeSearch: true,
         analytics,
-        noindex
+        noindex,
+        ...assetFlags
       });
       writeFile(outDir, `${lang}/${section}/index.html`, html);
       sitemapRoutes.push(`/${lang}/${section}/`);
@@ -789,7 +1348,8 @@ export const buildSite = (rawStories, options = {}) => {
         bodyHtml: renderStaticPageBody(pageKey, lang, contactEmail),
         includeSearch: false,
         analytics,
-        noindex
+        noindex,
+        ...assetFlags
       });
       writeFile(outDir, `${lang}/${pageKey}/index.html`, html);
       sitemapRoutes.push(`/${lang}/${pageKey}/`);
@@ -799,22 +1359,26 @@ export const buildSite = (rawStories, options = {}) => {
     // Story pages
     for (const story of stories) {
       const summary = verifiedSummaryText(story, lang);
+      const canonicalPath = `/${lang}/story/${story.publicId}/`;
+      const canonicalUrl = `${siteUrl}${basePath}${canonicalPath.replace(/^\/+/, '')}`;
       const html = renderLayout({
         lang,
         title: story.title,
         description: summary || t.readAtSources,
-        canonicalPath: `/${lang}/story/${story.publicId}/`,
+        canonicalPath,
         altPath: `/${altLang}/story/${story.publicId}/`,
         currentNav: story.category === 'tech' ? 'tech' : story.region,
         siteUrl,
         basePath,
-        bodyHtml: renderStoryDetailBody(story, lang, basePath),
+        bodyHtml: renderStoryDetailBody(story, lang, basePath, canonicalUrl),
         includeSearch: false,
+        includeCopyLink: true,
         analytics,
-        noindex
+        noindex,
+        ...assetFlags
       });
       writeFile(outDir, `${lang}/story/${story.publicId}/index.html`, html);
-      sitemapRoutes.push(`/${lang}/story/${story.publicId}/`);
+      sitemapRoutes.push(canonicalPath);
       pageCount += 1;
     }
 
@@ -830,7 +1394,7 @@ export const buildSite = (rawStories, options = {}) => {
   writeFile(outDir, 'sitemap.xml', buildSitemap(siteUrl, basePath, sitemapRoutes));
   writeFile(outDir, 'robots.txt', buildRobotsTxt(siteUrl, basePath, noindex));
   writeFile(outDir, 'feed.xml', buildRss(siteUrl, basePath, stories));
-  writeFile(outDir, '404.html', build404Html(basePath, noindex));
+  writeFile(outDir, '404.html', build404Html(basePath, noindex, assetFlags));
   if (cname) {
     writeFile(outDir, 'CNAME', `${cname}\n`);
   }
@@ -867,8 +1431,11 @@ const loadFromMongo = async () => {
   const cutoff = new Date(Date.now() - FIVE_DAYS_MS);
   await mongoose.connect(process.env.MONGODB_URI, { autoIndex: false });
   try {
-    const stories = await Story.find({ lastUpdatedAt: { $gte: cutoff } })
-      .select('title region category lastUpdatedAt sourceCount')
+    const stories = await Story.find({
+      lastUpdatedAt: { $gte: cutoff },
+      hidden: { $ne: true }
+    })
+      .select('title region category imageUrl lastUpdatedAt sourceCount')
       .sort({ lastUpdatedAt: -1 })
       .lean();
 
@@ -933,6 +1500,7 @@ const loadFromMongo = async () => {
         title: story.title,
         region: story.region,
         category: story.category,
+        imageUrl: story.imageUrl || null,
         lastUpdatedAt: story.lastUpdatedAt,
         sourceCount: story.sourceCount,
         sources: itemsByStory.get(key) || [],

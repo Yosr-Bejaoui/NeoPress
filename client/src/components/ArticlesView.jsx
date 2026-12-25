@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Plus, FileText, RefreshCw, AlertCircle, CheckCircle, Trash2 } from 'lucide-react';
+import { Plus, FileText, RefreshCw, AlertCircle, CheckCircle, Trash2, X, ExternalLink } from 'lucide-react';
 import { articleService } from '../services/api';
 import TabNavigation from './TabNavigation';
 import SearchFilterBar from './SearchFilterBar';
@@ -7,15 +7,6 @@ import EmptyState from './EmptyState';
 import ArticleCard from './ArticleCard';
 import EditModal from './EditModal';
 import AnalyticsModal from './AnalyticsModal';
-
-const escapeHtml = (value) =>
-  String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[character]);
 
 const getSafeExternalUrl = (value) => {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -42,6 +33,8 @@ class ArticlesView extends Component {
       notification: null,
       editModal: { isOpen: false, article: null },
       analyticsModal: { isOpen: false, article: null },
+      confirmModal: { isOpen: false, title: '', message: '', confirmLabel: 'Delete', onConfirm: null },
+      previewModal: { isOpen: false, article: null },
       selectedArticles: [],
       isBulkProcessing: false
     };
@@ -55,6 +48,9 @@ class ArticlesView extends Component {
     this.handleAnalytics = this.handleAnalytics.bind(this);
     this.closeEditModal = this.closeEditModal.bind(this);
     this.closeAnalyticsModal = this.closeAnalyticsModal.bind(this);
+    this.closeConfirmModal = this.closeConfirmModal.bind(this);
+    this.closePreviewModal = this.closePreviewModal.bind(this);
+    this.requestDeleteArticle = this.requestDeleteArticle.bind(this);
     this.handleViewFull = this.handleViewFull.bind(this);
     this.fetchArticles = this.fetchArticles.bind(this);
     this.showNotification = this.showNotification.bind(this);
@@ -62,6 +58,7 @@ class ArticlesView extends Component {
     this.handleSelectAll = this.handleSelectAll.bind(this);
     this.handleBulkApprove = this.handleBulkApprove.bind(this);
     this.handleBulkDelete = this.handleBulkDelete.bind(this);
+    this.executeBulkDelete = this.executeBulkDelete.bind(this);
   }
 
   componentDidMount() {
@@ -77,10 +74,7 @@ class ArticlesView extends Component {
     try {
       this.setState({ loading: true, error: null });
       
-      console.log('Fetching articles from API...');
-      
       const response = await articleService.getAdminArticles({ status: 'all' });
-      console.log('API Response:', response);
       
       let articlesData = [];
       if ((response.success || response.ok) && response.articles) {
@@ -94,7 +88,6 @@ class ArticlesView extends Component {
       }
       
       this.setState({ articles: articlesData, loading: false });
-      console.log(`Successfully fetched ${articlesData.length} articles`);
       
     } catch (err) {
       console.error('Failed to fetch articles:', err);
@@ -137,7 +130,6 @@ class ArticlesView extends Component {
   ];
 
   async handleEditSubmit(updatedArticle) {
-    console.log('ArticlesView (Class): Processing article update:', updatedArticle);
     
     try {
       if (!updatedArticle.id) {
@@ -167,7 +159,6 @@ class ArticlesView extends Component {
         }
       });
       
-      console.log('ArticlesView (Class): Sending update data:', updateData);
       
       const response = await articleService.updateArticle(updatedArticle.id, updateData);
       
@@ -198,7 +189,6 @@ class ArticlesView extends Component {
   }
 
   handleEdit(article) {
-    console.log('ArticlesView (Class): Opening edit modal for article:', article);
     
     if (this.props.onEditArticle) {
       this.props.onEditArticle(article);
@@ -235,12 +225,10 @@ class ArticlesView extends Component {
       ...article
     };
     
-    console.log('ArticlesView (Class): About to set edit modal state');
     this.setState({ editModal: { isOpen: true, article: completeArticle } });
   }
 
   async handleApprove(articleId) {
-    console.log('ArticlesView (Class): Approving article ID:', articleId);
     const updateData = { status: 'approved' };
     
     try {
@@ -251,7 +239,6 @@ class ArticlesView extends Component {
       } else {
         response = await articleService.updateArticle(articleId, updateData);
       }
-      console.log('Update response:', response);
       
       if (response.success || response.ok) {
         this.showNotification('Article approved successfully');
@@ -322,7 +309,6 @@ class ArticlesView extends Component {
   }
 
   handleAnalytics(article) {
-    console.log('ArticlesView (Class): Opening analytics modal for article:', article);
     
     if (this.props.onAnalyticsArticle) {
       this.props.onAnalyticsArticle(article);
@@ -386,13 +372,52 @@ class ArticlesView extends Component {
     }
   }
 
-  async handleBulkDelete() {
+  closeConfirmModal() {
+    this.setState({
+      confirmModal: { isOpen: false, title: '', message: '', confirmLabel: 'Delete', onConfirm: null }
+    });
+  }
+
+  closePreviewModal() {
+    this.setState({ previewModal: { isOpen: false, article: null } });
+  }
+
+  requestDeleteArticle(articleId) {
+    this.setState({
+      confirmModal: {
+        isOpen: true,
+        title: 'Delete Article',
+        message: 'Are you sure you want to delete this article? This action cannot be undone.',
+        confirmLabel: 'Delete',
+        onConfirm: async () => {
+          this.closeConfirmModal();
+          await this.handleDelete(articleId);
+        }
+      }
+    });
+  }
+
+  handleBulkDelete() {
     const { selectedArticles } = this.state;
     if (selectedArticles.length === 0) return;
 
-    if (!window.confirm(`Are you sure you want to delete ${selectedArticles.length} article(s)?`)) {
-      return;
-    }
+    this.setState({
+      confirmModal: {
+        isOpen: true,
+        title: 'Delete Selected Articles',
+        message: `Are you sure you want to delete ${selectedArticles.length} article(s)? This action cannot be undone.`,
+        confirmLabel: `Delete ${selectedArticles.length}`,
+        onConfirm: async () => {
+          this.closeConfirmModal();
+          await this.executeBulkDelete();
+        }
+      }
+    });
+  }
+
+  async executeBulkDelete() {
+    const { selectedArticles } = this.state;
+    if (selectedArticles.length === 0) return;
 
     this.setState({ isBulkProcessing: true });
     let successCount = 0;
@@ -418,49 +443,7 @@ class ArticlesView extends Component {
   }
 
   handleViewFull(article) {
-    const newWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes');
-    if (newWindow) {
-      const title = escapeHtml(article.title);
-      const status = escapeHtml(article.status);
-      const category = escapeHtml(article.category || 'General');
-      const date = escapeHtml(article.date);
-      const content = escapeHtml(
-        article.content || article.summary || 'No content available'
-      );
-      const sourceUrl = getSafeExternalUrl(article.sourceUrl);
-      const sourceName = escapeHtml(article.sourceName || 'Original Article');
-
-      newWindow.document.write(`
-        <html>
-          <head>
-            <title>${title}</title>
-            <style>
-              body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
-              .header { border-bottom: 2px solid #ccc; padding-bottom: 20px; margin-bottom: 20px; }
-              .meta { color: #666; font-size: 14px; margin: 10px 0; }
-              .content { line-height: 1.6; white-space: pre-wrap; }
-            </style>
-          </head>
-          <body>
-            <div class="header">
-              <h1>${title}</h1>
-              <div class="meta">
-                <span>Status: ${status}</span> |
-                <span>Category: ${category}</span> |
-                <span>Date: ${date}</span>
-              </div>
-            </div>
-            <div class="content">
-              ${content}
-            </div>
-            ${sourceUrl ? `<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #ccc;">
-              <strong>Source:</strong> <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${sourceName}</a>
-            </div>` : ''}
-          </body>
-        </html>
-      `);
-      newWindow.document.close();
-    }
+    this.setState({ previewModal: { isOpen: true, article } });
   }
 
   getFilteredArticles() {
@@ -572,6 +555,97 @@ class ArticlesView extends Component {
           onClose={this.closeAnalyticsModal}
           article={analyticsModal.article}
         />
+
+        {this.state.confirmModal.isOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+              <div className="flex items-start justify-between gap-4">
+                <h2 className="text-lg font-semibold text-gray-900">{this.state.confirmModal.title}</h2>
+                <button
+                  type="button"
+                  onClick={this.closeConfirmModal}
+                  className="text-gray-400 hover:text-gray-600"
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <p className="mt-3 text-sm text-gray-600">{this.state.confirmModal.message}</p>
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={this.closeConfirmModal}
+                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={this.state.confirmModal.onConfirm}
+                  className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                >
+                  {this.state.confirmModal.confirmLabel || 'Confirm'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {this.state.previewModal.isOpen && this.state.previewModal.article && (() => {
+          const previewArticle = this.state.previewModal.article;
+          const safeSourceUrl = getSafeExternalUrl(previewArticle.sourceUrl || previewArticle.url);
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+              <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl">
+                <div className="flex items-start justify-between gap-4 border-b px-6 py-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900">{previewArticle.title}</h2>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                      <span>Status: {previewArticle.status}</span>
+                      <span>·</span>
+                      <span>Category: {previewArticle.category || 'General'}</span>
+                      <span>·</span>
+                      <span>Date: {previewArticle.date}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={this.closePreviewModal}
+                    className="text-gray-400 hover:text-gray-600"
+                    aria-label="Close preview"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <div className="overflow-y-auto px-6 py-5 text-sm leading-relaxed text-gray-800 whitespace-pre-wrap">
+                  {previewArticle.content || previewArticle.summary || 'No content available'}
+                </div>
+                <div className="flex items-center justify-between border-t px-6 py-3">
+                  {safeSourceUrl ? (
+                    <a
+                      href={safeSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800"
+                    >
+                      <span>{previewArticle.sourceName || 'Open Original Source'}</span>
+                      <ExternalLink size={14} />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-gray-400">No external source URL</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={this.closePreviewModal}
+                    className="rounded-md border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="flex items-center justify-between">
           <div>
@@ -694,8 +768,9 @@ class ArticlesView extends Component {
                       onAnalytics={this.handleAnalytics}
                       onApprove={this.handleApprove}
                       onReject={this.handleReject}
-                      onDelete={this.handleDelete}
+                      onDelete={this.requestDeleteArticle}
                       onViewFull={this.handleViewFull}
+                      onNotify={this.showNotification}
                     />
                   );
                 })}

@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-label="NeoPress Dual-Theme Editorial Design System and Front Page Layout">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .serif { font-family: Georgia, "Times New Roman", serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Card frame -->
+  <rect x="0" y="0" width="1120" height="420" rx="14" fill="#F7F5F0" stroke="#DDD8CE" stroke-width="1.5"/>
+
+  <!-- Left Half: Light Edition Wireframe -->
+  <g transform="translate(36, 32)">
+    <text x="0" y="14" class="mono" font-size="11" font-weight="600" fill="#6B655D" letter-spacing="1.2">ARCHIVAL PAPER · LIGHT DEFAULT</text>
+
+    <!-- Browser shell light -->
+    <rect x="0" y="28" width="510" height="316" rx="10" fill="#F7F5F0" stroke="#D8D2C6" stroke-width="1.2"/>
+    <!-- Sticky Header -->
+    <rect x="0" y="28" width="510" height="42" rx="10" fill="#FFFFFF"/>
+    <rect x="0" y="58" width="510" height="12" fill="#FFFFFF"/>
+    <line x1="0" y1="70" x2="510" y2="70" stroke="#E5DFD5" stroke-width="1"/>
+    <text x="20" y="55" class="serif" font-size="19" fill="#171614"><tspan font-style="italic">Neo</tspan><tspan font-weight="700">Press</tspan></text>
+    <text x="195" y="53" class="sans" font-size="11" font-weight="600" fill="#1E3A8A">Front Page</text>
+    <text x="266" y="53" class="sans" font-size="11" fill="#57534E">Tunisia</text>
+    <text x="318" y="53" class="sans" font-size="11" fill="#57534E">Tech</text>
+    <text x="357" y="53" class="sans" font-size="11" fill="#57534E">World</text>
+    <rect x="438" y="40" width="52" height="19" rx="4" fill="#F7F5F0" stroke="#D8D2C6"/>
+    <text x="464" y="53" text-anchor="middle" class="mono" font-size="9" fill="#57534E">AR / FR</text>
+
+    <!-- Dateline -->
+    <line x1="20" y1="88" x2="490" y2="88" stroke="#E5DFD5" stroke-width="1"/>
+    <text x="20" y="83" class="mono" font-size="9" fill="#78716C">EDITION · TUNISIA &amp; WORLD</text>
+    <text x="490" y="83" text-anchor="end" class="mono" font-size="9" fill="#78716C">UPDATED EVERY 30 MIN</text>
+
+    <!-- Lead Story (8 cols) -->
+    <rect x="20" y="102" width="302" height="114" rx="4" fill="#1E3A8A"/>
+    <rect x="20" y="102" width="302" height="114" rx="4" fill="#0F172A" opacity="0.16"/>
+    <text x="171" y="170" text-anchor="middle" class="serif" font-size="44" font-style="italic" fill="#F7F5F0" opacity="0.9">N</text>
+    <rect x="20" y="226" width="56" height="4" fill="#1E3A8A"/>
+    <rect x="20" y="238" width="286" height="10" rx="2" fill="#171614"/>
+    <rect x="20" y="254" width="232" height="10" rx="2" fill="#171614"/>
+    <rect x="20" y="272" width="268" height="6" rx="2" fill="#9E978D"/>
+    <rect x="20" y="284" width="184" height="6" rx="2" fill="#9E978D"/>
+    <text x="20" y="306" class="mono" font-size="9" fill="#1E3A8A">LEAD STORY · MULTI-SOURCE</text>
+
+    <!-- Daily Brief (4 cols) -->
+    <line x1="338" y1="102" x2="338" y2="318" stroke="#E5DFD5" stroke-width="1"/>
+    <text x="352" y="114" class="mono" font-size="10" font-weight="700" fill="#1E3A8A">DAILY BRIEF</text>
+    <g fill="#171614">
+      <text x="352" y="140" class="mono" font-size="10" fill="#78716C">01</text>
+      <rect x="374" y="132" width="112" height="6" rx="1.5"/>
+      <rect x="374" y="143" width="84" height="5" rx="1.5" fill="#A8A29E"/>
+      <line x1="352" y1="158" x2="490" y2="158" stroke="#E5DFD5"/>
+
+      <text x="352" y="178" class="mono" font-size="10" fill="#78716C">02</text>
+      <rect x="374" y="170" width="106" height="6" rx="1.5"/>
+      <rect x="374" y="181" width="76" height="5" rx="1.5" fill="#A8A29E"/>
+      <line x1="352" y1="196" x2="490" y2="196" stroke="#E5DFD5"/>
+
+      <text x="352" y="216" class="mono" font-size="10" fill="#78716C">03</text>
+      <rect x="374" y="208" width="114" height="6" rx="1.5"/>
+      <rect x="374" y="219" width="90" height="5" rx="1.5" fill="#A8A29E"/>
+      <line x1="352" y1="234" x2="490" y2="234" stroke="#E5DFD5"/>
+
+      <text x="352" y="254" class="mono" font-size="10" fill="#78716C">04</text>
+      <rect x="374" y="246" width="102" height="6" rx="1.5"/>
+      <rect x="374" y="257" width="70" height="5" rx="1.5" fill="#A8A29E"/>
+      <line x1="352" y1="272" x2="490" y2="272" stroke="#E5DFD5"/>
+
+      <text x="352" y="292" class="mono" font-size="10" fill="#78716C">05</text>
+      <rect x="374" y="284" width="110" height="6" rx="1.5"/>
+      <rect x="374" y="295" width="80" height="5" rx="1.5" fill="#A8A29E"/>
+    </g>
+
+    <!-- Bottom Swatches -->
+    <g transform="translate(0, 356)">
+      <rect x="0" y="0" width="18" height="18" rx="4" fill="#F7F5F0" stroke="#CFC9BD"/>
+      <text x="26" y="13" class="mono" font-size="10" fill="#44403C">#F7F5F0 Paper</text>
+      <rect x="132" y="0" width="18" height="18" rx="4" fill="#171614"/>
+      <text x="158" y="13" class="mono" font-size="10" fill="#44403C">#171614 Ink</text>
+      <rect x="254" y="0" width="18" height="18" rx="4" fill="#1E3A8A"/>
+      <text x="280" y="13" class="mono" font-size="10" fill="#44403C">#1E3A8A Lapis</text>
+      <rect x="386" y="0" width="18" height="18" rx="4" fill="#E5DFD5" stroke="#CFC9BD"/>
+      <text x="412" y="13" class="mono" font-size="10" fill="#44403C">#E5DFD5 Rule</text>
+    </g>
+  </g>
+
+  <!-- Right Half: Dark Edition Wireframe -->
+  <g transform="translate(574, 32)">
+    <text x="0" y="14" class="mono" font-size="11" font-weight="600" fill="#6B655D" letter-spacing="1.2">OBSIDIAN EDITION · DARK MODE</text>
+
+    <!-- Browser shell dark -->
+    <rect x="0" y="28" width="510" height="316" rx="10" fill="#0F0F0E" stroke="#2D2C28" stroke-width="1.2"/>
+    <!-- Sticky Header -->
+    <rect x="0" y="28" width="510" height="42" rx="10" fill="#181816"/>
+    <rect x="0" y="58" width="510" height="12" fill="#181816"/>
+    <line x1="0" y1="70" x2="510" y2="70" stroke="#2D2C28" stroke-width="1"/>
+    <text x="20" y="55" class="serif" font-size="19" fill="#F4F1EA"><tspan font-style="italic">Neo</tspan><tspan font-weight="700">Press</tspan></text>
+    <text x="195" y="53" class="sans" font-size="11" font-weight="600" fill="#8BB2FF">Spotlight</text>
+    <text x="266" y="53" class="sans" font-size="11" fill="#A8A29E">AR (RTL)</text>
+    <text x="330" y="53" class="sans" font-size="11" fill="#A8A29E">FR (LTR)</text>
+    <rect x="424" y="40" width="66" height="19" rx="4" fill="#0F0F0E" stroke="#33322E"/>
+    <text x="457" y="53" text-anchor="middle" class="mono" font-size="9" fill="#8BB2FF">⌘ / SEARCH</text>
+
+    <!-- Spotlight Band -->
+    <rect x="20" y="88" width="470" height="118" rx="6" fill="#181816" stroke="#2D2C28"/>
+    <text x="36" y="108" class="mono" font-size="9" font-weight="700" fill="#8BB2FF" letter-spacing="1">MULTI-SOURCE SPOTLIGHT · VERIFIED CLUSTERS</text>
+    <g transform="translate(36, 122)">
+      <rect x="0" y="0" width="138" height="68" rx="4" fill="#10100F" stroke="#2D2C28"/>
+      <rect x="12" y="14" width="108" height="7" rx="1.5" fill="#F4F1EA"/>
+      <rect x="12" y="27" width="84" height="6" rx="1.5" fill="#78716C"/>
+      <text x="12" y="54" class="mono" font-size="9" fill="#8BB2FF">3 SOURCES · AR/FR</text>
+
+      <rect x="150" y="0" width="138" height="68" rx="4" fill="#10100F" stroke="#2D2C28"/>
+      <rect x="162" y="14" width="104" height="7" rx="1.5" fill="#F4F1EA"/>
+      <rect x="162" y="27" width="90" height="6" rx="1.5" fill="#78716C"/>
+      <text x="162" y="54" class="mono" font-size="9" fill="#8BB2FF">2 SOURCES · FR</text>
+
+      <rect x="300" y="0" width="138" height="68" rx="4" fill="#10100F" stroke="#2D2C28"/>
+      <rect x="312" y="14" width="110" height="7" rx="1.5" fill="#F4F1EA"/>
+      <rect x="312" y="27" width="76" height="6" rx="1.5" fill="#78716C"/>
+      <text x="312" y="54" class="mono" font-size="9" fill="#8BB2FF">4 SOURCES · EN/AR</text>
+    </g>
+
+    <!-- Latest Dispatches Wire -->
+    <text x="20" y="232" class="mono" font-size="10" font-weight="700" fill="#A8A29E">LATEST DISPATCHES</text>
+    <line x1="20" y1="242" x2="490" y2="242" stroke="#2D2C28"/>
+
+    <rect x="20" y="256" width="222" height="10" rx="2" fill="#F4F1EA"/>
+    <rect x="20" y="272" width="170" height="6" rx="2" fill="#78716C"/>
+    <text x="20" y="290" class="mono" font-size="9" fill="#8BB2FF">HEADLINE &amp; LINKS ONLY</text>
+
+    <line x1="258" y1="252" x2="258" y2="316" stroke="#2D2C28"/>
+    <rect x="274" y="256" width="208" height="10" rx="2" fill="#F4F1EA"/>
+    <rect x="274" y="272" width="158" height="6" rx="2" fill="#78716C"/>
+    <text x="274" y="290" class="mono" font-size="9" fill="#34D399">VERIFIED SUMMARY</text>
+
+    <line x1="20" y1="306" x2="490" y2="306" stroke="#2D2C28"/>
+    <text x="20" y="326" class="sans" font-size="10" fill="#78716C">Fraunces · Plus Jakarta Sans · IBM Plex Sans Arabic</text>
+    <text x="490" y="326" text-anchor="end" class="mono" font-size="9" fill="#78716C">WCAG AA CONTRAST</text>
+
+    <!-- Bottom Swatches -->
+    <g transform="translate(0, 356)">
+      <rect x="0" y="0" width="18" height="18" rx="4" fill="#0F0F0E"/>
+      <text x="26" y="13" class="mono" font-size="10" fill="#44403C">#0F0F0E Ground</text>
+      <rect x="136" y="0" width="18" height="18" rx="4" fill="#181816"/>
+      <text x="162" y="13" class="mono" font-size="10" fill="#44403C">#181816 Surface</text>
+      <rect x="282" y="0" width="18" height="18" rx="4" fill="#8BB2FF"/>
+      <text x="308" y="13" class="mono" font-size="10" fill="#44403C">#8BB2FF Accent</text>
+      <rect x="412" y="0" width="18" height="18" rx="4" fill="#2D2C28"/>
+      <text x="438" y="13" class="mono" font-size="10" fill="#44403C">#2D2C28 Rule</text>
+    </g>
+  </g>
+</svg>

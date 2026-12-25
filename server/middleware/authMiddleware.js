@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import Admin from "../models/Admin.js";
 import { logger } from "./errorHandler.js";
 
 export default function authMiddleware(req, res, next) {
@@ -60,15 +61,36 @@ export default function authMiddleware(req, res, next) {
 }
 
 export function adminAuthMiddleware(req, res, next) {
-  return authMiddleware(req, res, () => {
-    if (req.user?.role !== "admin" || !req.user?.id) {
-      return res.status(403).json({
+  return authMiddleware(req, res, async () => {
+    try {
+      if (req.user?.role !== "admin" || !req.user?.id) {
+        return res.status(403).json({
+          success: false,
+          message: "Admin access required"
+        });
+      }
+
+      const admin = await Admin.findById(req.user.id).select('_id email role isActive').lean();
+      if (!admin || admin.isActive === false) {
+        return res.status(401).json({
+          success: false,
+          message: "Account is inactive or no longer exists"
+        });
+      }
+
+      req.user = {
+        id: String(admin._id),
+        email: admin.email,
+        role: admin.role
+      };
+      return next();
+    } catch (error) {
+      logger.error('Admin auth verification error:', error);
+      return res.status(500).json({
         success: false,
-        message: "Admin access required"
+        message: "Authorization check failed"
       });
     }
-
-    return next();
   });
 }
 

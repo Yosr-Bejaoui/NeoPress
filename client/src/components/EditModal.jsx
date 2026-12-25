@@ -51,14 +51,6 @@ const EditModal = ({ isOpen, onClose, article, onSubmit }) => {
 
 
   useEffect(() => {
-    console.log('EditModal: Props received:', {
-      isOpen,
-      hasOnClose: typeof onClose === 'function',
-      hasOnSubmit: typeof onSubmit === 'function',
-      hasArticle: !!article,
-      articleId: article?.id
-    });
-    
     if (isOpen && !onSubmit) {
       console.error('EditModal: onSubmit prop is missing!');
     }
@@ -67,7 +59,6 @@ const EditModal = ({ isOpen, onClose, article, onSubmit }) => {
  
   useEffect(() => {
     if (isOpen && article) {
-      console.log('EditModal: Setting form data from article:', article);
       
     
       const content = article.content || article.body || article.text || article.summary || '';
@@ -108,7 +99,6 @@ const EditModal = ({ isOpen, onClose, article, onSubmit }) => {
 
   
   const handleChange = useCallback((field, value) => {
-    console.log(`EditModal: Updating ${field} with:`, value);
     setFormData(prev => ({ ...prev, [field]: value }));
   }, []);
 
@@ -139,8 +129,6 @@ const EditModal = ({ isOpen, onClose, article, onSubmit }) => {
     try {
       setLoading(true);
       setError(null);
-      
-      console.log('EditModal: Submitting form data:', formData);
       
       
       const validRegion = regions.includes(formData.region) ? formData.region : 'International';
@@ -173,12 +161,8 @@ const EditModal = ({ isOpen, onClose, article, onSubmit }) => {
         sourceUrl: article.sourceUrl,
         sourceName: article.sourceName,
       };
-      
-      console.log('EditModal: Final article data being submitted:', updatedArticle);
-      console.log('EditModal: About to call onSubmit function:', typeof onSubmit);
-      
       const result = await onSubmit(updatedArticle);
-      console.log('EditModal: Submit result:', result);
+      return result;
       
       
     } catch (err) {

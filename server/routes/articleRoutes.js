@@ -32,10 +32,6 @@ import {
 
 const router = express.Router();
 
-
-router.get("/test", (req, res) => res.json({ message: "Test route working" }));
-
-
 router.get("/admin", adminAuthMiddleware, validatePagination, getArticles);
 router.get("/", optionalAuthMiddleware, validatePagination, getArticles);
 router.get("/search", optionalAuthMiddleware, validatePagination, searchArticles);

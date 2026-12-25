@@ -16,7 +16,9 @@ const serverDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..'
 );
-const env = dotenv.parse(fs.readFileSync(path.join(serverDirectory, '.env')));
+const envPath = path.join(serverDirectory, '.env');
+const fileEnv = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
+const env = { ...fileEnv, ...process.env };
 const configuredMaximum =
   process.env.EMBED_MAX_PER_RUN ?? env.EMBED_MAX_PER_RUN ?? '500';
 const maximumPerRun = Number(configuredMaximum);
