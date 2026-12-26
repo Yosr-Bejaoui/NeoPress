@@ -205,7 +205,228 @@ export const extractOgImage = (html, pageUrl) => {
   return null;
 };
 
-export const fetchOgImageForUrl = async (rawUrl, { timeoutMs = 5500, maxBytes = 256 * 1024 } = {}) => {
+const readUint24LE = (buf, offset) =>
+  buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16);
+
+export const parseImageDimensions = (input) => {
+  const buf = Buffer.isBuffer(input) ? input : Buffer.from(input || []);
+  if (buf.length < 10) return null;
+
+  // PNG: 8-byte signature + IHDR width/height at offsets 16..24
+  if (
+    buf.length >= 24 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    return width > 0 && height > 0 ? { width, height, format: 'png' } : null;
+  }
+
+  // GIF: GIF87a / GIF89a width/height at offsets 6..10 (LE)
+  if (
+    buf.length >= 10 &&
+    buf[0] === 0x47 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x38 &&
+    (buf[4] === 0x37 || buf[4] === 0x39) &&
+    buf[5] === 0x61
+  ) {
+    const width = buf.readUInt16LE(6);
+    const height = buf.readUInt16LE(8);
+    return width > 0 && height > 0 ? { width, height, format: 'gif' } : null;
+  }
+
+  // WebP: RIFF....WEBP
+  if (
+    buf.length >= 25 &&
+    buf.toString('ascii', 0, 4) === 'RIFF' &&
+    buf.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8X' && buf.length >= 30) {
+      const width = readUint24LE(buf, 24) + 1;
+      const height = readUint24LE(buf, 27) + 1;
+      return width > 0 && height > 0 ? { width, height, format: 'webp' } : null;
+    }
+    if (chunk === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      return width > 0 && height > 0 ? { width, height, format: 'webp' } : null;
+    }
+    if (chunk === 'VP8L' && buf.length >= 25 && buf[20] === 0x2f) {
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      return width > 0 && height > 0 ? { width, height, format: 'webp' } : null;
+    }
+  }
+
+  // JPEG: walk markers until SOF0..SOF15 (excluding DHT=0xC4, JPG=0xC8, DAC=0xCC)
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 < buf.length) {
+      while (offset < buf.length && buf[offset] === 0xff) offset += 1;
+      if (offset >= buf.length) break;
+      const marker = buf[offset];
+      offset += 1;
+
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > buf.length) break;
+
+      const segmentLength = buf.readUInt16BE(offset);
+      if (segmentLength < 2 || offset + segmentLength > buf.length) break;
+
+      if (
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        marker !== 0xc4 &&
+        marker !== 0xc8 &&
+        marker !== 0xcc &&
+        segmentLength >= 7
+      ) {
+        const height = buf.readUInt16BE(offset + 3);
+        const width = buf.readUInt16BE(offset + 5);
+        return width > 0 && height > 0 ? { width, height, format: 'jpeg' } : null;
+      }
+
+      offset += segmentLength;
+    }
+  }
+
+  return null;
+};
+
+export const inspectRemoteImage = async (
+  rawUrl,
+  {
+    minWidth = 500,
+    minHeight = 280,
+    minRatio = 0.85,
+    maxRatio = 2.6,
+    timeoutMs = 4500,
+    maxBytes = 96 * 1024
+  } = {}
+) => {
+  if (isLowQualityImageUrl(rawUrl)) {
+    return { ok: false, reason: 'low_quality_url' };
+  }
+
+  let currentUrl = safeExternalUrl(rawUrl);
+  if (!currentUrl) return { ok: false, reason: 'invalid_url' };
+
+  for (let hop = 0; hop < 3; hop += 1) {
+    const safeHost = await isSafePublicHost(currentUrl);
+    if (!safeHost) return { ok: false, reason: 'unsafe_host' };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(currentUrl, {
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; NeoPressBot/1.0)',
+          Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.1',
+          Range: `bytes=0-${maxBytes - 1}`
+        }
+      });
+
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get('location');
+        if (!location) return { ok: false, reason: 'broken' };
+        currentUrl = safeExternalUrl(new URL(location, currentUrl).toString());
+        if (!currentUrl) return { ok: false, reason: 'invalid_url' };
+        continue;
+      }
+
+      if (response.status === 404 || response.status === 410) {
+        return { ok: false, reason: 'broken' };
+      }
+
+      // If blocked by bot protection or transient server error, don't falsely wipe the photo.
+      if (!response.ok && response.status !== 206) {
+        return { ok: true, unknown: true, status: response.status };
+      }
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      if (
+        contentType &&
+        (contentType.includes('svg') ||
+          contentType.includes('icon') ||
+          contentType.includes('text/html'))
+      ) {
+        return { ok: false, reason: 'unsupported_type' };
+      }
+
+      const reader = response.body?.getReader?.();
+      const chunks = [];
+      let total = 0;
+      if (!reader) {
+        const arr = new Uint8Array(await response.arrayBuffer());
+        chunks.push(Buffer.from(arr.subarray(0, maxBytes)));
+        total = chunks[0].length;
+      } else {
+        while (total < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const remaining = maxBytes - total;
+          const slice = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+          chunks.push(Buffer.from(slice));
+          total += slice.byteLength;
+          // Try parsing early as soon as we have enough bytes.
+          if (total >= 32 * 1024) {
+            const partialDims = parseImageDimensions(Buffer.concat(chunks, total));
+            if (partialDims) {
+              reader.cancel().catch(() => {});
+              const ratio = partialDims.width / partialDims.height;
+              if (partialDims.width < minWidth || partialDims.height < minHeight) {
+                return { ok: false, reason: 'small', ...partialDims };
+              }
+              if (ratio < minRatio || ratio > maxRatio) {
+                return { ok: false, reason: 'ratio', ...partialDims };
+              }
+              return { ok: true, ...partialDims };
+            }
+          }
+        }
+        reader.cancel().catch(() => {});
+      }
+
+      const dims = parseImageDimensions(Buffer.concat(chunks, total));
+      if (!dims) {
+        return { ok: true, unknown: true };
+      }
+      const ratio = dims.width / dims.height;
+      if (dims.width < minWidth || dims.height < minHeight) {
+        return { ok: false, reason: 'small', ...dims };
+      }
+      if (ratio < minRatio || ratio > maxRatio) {
+        return { ok: false, reason: 'ratio', ...dims };
+      }
+      return { ok: true, ...dims };
+    } catch {
+      return { ok: true, unknown: true };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, reason: 'too_many_redirects' };
+};
+
+export const fetchOgImageForUrl = async (
+  rawUrl,
+  { timeoutMs = 5500, maxBytes = 256 * 1024, verifyDimensions = false } = {}
+) => {
   let currentUrl = safeExternalUrl(rawUrl);
   if (!currentUrl) return null;
 
@@ -254,7 +475,12 @@ export const fetchOgImageForUrl = async (rawUrl, { timeoutMs = 5500, maxBytes = 
       const imageUrl = extractOgImage(html, currentUrl);
       if (!imageUrl) return null;
       const imageHostSafe = await isSafePublicHost(imageUrl);
-      return imageHostSafe ? imageUrl : null;
+      if (!imageHostSafe) return null;
+      if (verifyDimensions) {
+        const check = await inspectRemoteImage(imageUrl);
+        if (!check.ok) return null;
+      }
+      return imageUrl;
     } catch {
       return null;
     } finally {

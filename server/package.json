@@ -22,6 +22,7 @@
     "summarize:stories": "node scripts/summarizeStories.js",
     "check:summary": "node scripts/checkSummary.js",
     "enrich:images": "node scripts/enrichImages.js",
+    "enrich:images:refresh": "node scripts/enrichImages.js --refresh-low-quality",
     "build:site": "node ../site/build.js",
     "check:site": "node ../site/check.js",
     "check:freshness": "node scripts/checkFreshness.js",

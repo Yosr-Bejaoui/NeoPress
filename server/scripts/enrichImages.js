@@ -5,7 +5,12 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import FeedItem from '../models/FeedItem.js';
 import Story from '../models/Story.js';
-import { fetchOgImageForUrl, safeExternalUrl } from '../utils/articleImage.js';
+import {
+  fetchOgImageForUrl,
+  inspectRemoteImage,
+  isLowQualityImageUrl,
+  safeExternalUrl
+} from '../utils/articleImage.js';
 
 const serverDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -15,13 +20,15 @@ const envPath = path.join(serverDirectory, '.env');
 const fileEnv = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
 const env = { ...fileEnv, ...process.env };
 
-const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_LIMIT = 40;
 const DEFAULT_CONCURRENCY = 4;
+const MAX_CANDIDATE_URLS = 4;
 
 const parseOptions = (args) => {
   const options = {
     dryRun: false,
+    refreshLowQuality: false,
     limit: Number(env.IMAGE_ENRICH_MAX_PER_RUN || DEFAULT_LIMIT),
     concurrency: DEFAULT_CONCURRENCY,
     windowDays: 5
@@ -31,6 +38,8 @@ const parseOptions = (args) => {
     const [flag, inlineValue] = args[i].split(/=(.*)/s, 2);
     if (flag === '--dry-run') {
       options.dryRun = true;
+    } else if (flag === '--refresh-low-quality') {
+      options.refreshLowQuality = true;
     } else if (flag === '--limit' || flag === '--concurrency' || flag === '--window-days') {
       const raw = inlineValue ?? args[++i];
       const num = Number(raw);
@@ -51,7 +60,7 @@ const parseOptions = (args) => {
   return options;
 };
 
-const enrichStoryImage = async (story, items, { dryRun }) => {
+const findReplacementImage = async (items, rejectedUrl = null) => {
   const candidateUrls = [];
   const seen = new Set();
   for (const item of items) {
@@ -60,30 +69,74 @@ const enrichStoryImage = async (story, items, { dryRun }) => {
       seen.add(safe);
       candidateUrls.push(safe);
     }
-    if (candidateUrls.length >= 2) break;
+    if (candidateUrls.length >= MAX_CANDIDATE_URLS) break;
   }
 
   if (candidateUrls.length === 0) {
-    return 'skipped';
+    return { status: 'skipped', imageUrl: null };
   }
 
   for (const url of candidateUrls) {
-    const imageUrl = await fetchOgImageForUrl(url);
+    const imageUrl = await fetchOgImageForUrl(url, { verifyDimensions: true });
     if (!imageUrl) continue;
-
-    if (!dryRun) {
-      await Story.updateOne(
-        {
-          _id: story._id,
-          $or: [{ imageUrl: null }, { imageUrl: '' }, { imageUrl: { $exists: false } }]
-        },
-        { $set: { imageUrl } }
-      );
-    }
-    return 'updated';
+    if (rejectedUrl && imageUrl === rejectedUrl) continue;
+    return { status: 'found', imageUrl };
   }
 
-  return 'missing';
+  return { status: 'missing', imageUrl: null };
+};
+
+const enrichStoryImage = async (story, items, { dryRun, refreshLowQuality }) => {
+  const currentImage = typeof story.imageUrl === 'string' ? story.imageUrl.trim() : '';
+
+  if (currentImage) {
+    const urlBad = isLowQualityImageUrl(currentImage);
+    let isBad = urlBad;
+
+    if (!isBad && refreshLowQuality) {
+      const check = await inspectRemoteImage(currentImage);
+      isBad = !check.ok;
+    }
+
+    if (!isBad) {
+      return 'kept';
+    }
+
+    const replacement = await findReplacementImage(items, currentImage);
+    if (replacement.status === 'found' && replacement.imageUrl) {
+      if (!dryRun) {
+        await Story.updateOne(
+          { _id: story._id, imageUrl: story.imageUrl },
+          { $set: { imageUrl: replacement.imageUrl } }
+        );
+      }
+      return 'replaced';
+    }
+
+    // No better image exists: clear the bad image so cards fall back to the editorial plate.
+    if (!dryRun) {
+      await Story.updateOne(
+        { _id: story._id, imageUrl: story.imageUrl },
+        { $set: { imageUrl: null } }
+      );
+    }
+    return 'cleared';
+  }
+
+  const candidate = await findReplacementImage(items);
+  if (candidate.status === 'skipped') return 'skipped';
+  if (candidate.status !== 'found' || !candidate.imageUrl) return 'missing';
+
+  if (!dryRun) {
+    await Story.updateOne(
+      {
+        _id: story._id,
+        $or: [{ imageUrl: null }, { imageUrl: '' }, { imageUrl: { $exists: false } }]
+      },
+      { $set: { imageUrl: candidate.imageUrl } }
+    );
+  }
+  return 'updated';
 };
 
 const runWithConcurrency = async (items, limit, worker) => {
@@ -112,19 +165,25 @@ const main = async () => {
   });
 
   try {
-    const cutoff = new Date(Date.now() - options.windowDays * (FIVE_DAYS_MS / 5));
-    const stories = await Story.find({
+    const cutoff = new Date(Date.now() - options.windowDays * ONE_DAY_MS);
+    const query = {
       hidden: { $ne: true },
-      lastUpdatedAt: { $gte: cutoff },
-      $or: [{ imageUrl: null }, { imageUrl: '' }, { imageUrl: { $exists: false } }]
-    })
+      lastUpdatedAt: { $gte: cutoff }
+    };
+    if (!options.refreshLowQuality) {
+      query.$or = [{ imageUrl: null }, { imageUrl: '' }, { imageUrl: { $exists: false } }];
+    }
+
+    const stories = await Story.find(query)
       .sort({ lastUpdatedAt: -1 })
       .limit(options.limit)
-      .select('_id lastUpdatedAt')
+      .select('_id imageUrl lastUpdatedAt')
       .lean();
 
     if (stories.length === 0) {
-      console.log('Image enrichment: scanned=0, updated=0, missing=0, skipped=0, failed=0');
+      console.log(
+        'Image enrichment: scanned=0, updated=0, replaced=0, cleared=0, kept=0, missing=0, skipped=0, failed=0'
+      );
       return;
     }
 
@@ -141,7 +200,16 @@ const main = async () => {
       itemsByStory.get(key).push(item);
     }
 
-    const counts = { scanned: stories.length, updated: 0, missing: 0, skipped: 0, failed: 0 };
+    const counts = {
+      scanned: stories.length,
+      updated: 0,
+      replaced: 0,
+      cleared: 0,
+      kept: 0,
+      missing: 0,
+      skipped: 0,
+      failed: 0
+    };
     await runWithConcurrency(stories, options.concurrency, async (story) => {
       try {
         const outcome = await enrichStoryImage(
@@ -156,9 +224,10 @@ const main = async () => {
     });
 
     console.log(
-      `Image enrichment${options.dryRun ? ' (dry-run)' : ''}: ` +
-        `scanned=${counts.scanned}, updated=${counts.updated}, ` +
-        `missing=${counts.missing}, skipped=${counts.skipped}, failed=${counts.failed}`
+      `Image enrichment${options.dryRun ? ' (dry-run)' : ''}${options.refreshLowQuality ? ' (refresh)' : ''}: ` +
+        `scanned=${counts.scanned}, updated=${counts.updated}, replaced=${counts.replaced}, ` +
+        `cleared=${counts.cleared}, kept=${counts.kept}, missing=${counts.missing}, ` +
+        `skipped=${counts.skipped}, failed=${counts.failed}`
     );
   } finally {
     await mongoose.disconnect();

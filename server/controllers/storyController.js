@@ -8,6 +8,7 @@ import Translation from '../models/Translation.js';
 import {
   decodeHtmlEntities,
   extractOgImage,
+  isLowQualityImageUrl,
   isSafePublicHost,
   safeExternalUrl
 } from '../utils/articleImage.js';
@@ -442,7 +443,11 @@ const transformStory = (story, itemsByStory, summariesByStory, preferredLang, ca
   const hasSummary = Boolean(chosenSummary);
 
   const cachedPreview = getCachedPreview(key);
-  const resolvedImageUrl = safeExternalUrl(story.imageUrl) || cachedPreview?.imageUrl || null;
+  const storedImage = safeExternalUrl(story.imageUrl);
+  const previewImage = safeExternalUrl(cachedPreview?.imageUrl);
+  const resolvedImageUrl =
+    (storedImage && !isLowQualityImageUrl(storedImage) ? storedImage : null) ||
+    (previewImage && !isLowQualityImageUrl(previewImage) ? previewImage : null);
 
   const effectiveCategory = classifyStoryCategory(
     story,
@@ -867,7 +872,7 @@ const resolveStoryPreview = async (storyId, preferredLang) => {
   const preview = await fetchArticlePreviewForUrl(chosen.url);
   setPreviewCache(storyId, preview);
   const safeImg = safeExternalUrl(preview?.imageUrl);
-  if (safeImg) {
+  if (safeImg && !isLowQualityImageUrl(safeImg)) {
     Story.updateOne(
       { _id: storyId, $or: [{ imageUrl: null }, { imageUrl: '' }, { imageUrl: { $exists: false } }] },
       { $set: { imageUrl: safeImg } }

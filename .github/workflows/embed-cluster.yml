@@ -44,9 +44,9 @@ jobs:
         working-directory: server
       - run: npm run summarize:stories
         working-directory: server
-      - name: Enrich missing story cover images
+      - name: Enrich and replace low-quality story cover images
         continue-on-error: true
-        run: npm run enrich:images
+        run: npm run enrich:images:refresh
         working-directory: server
       - run: npm run build:site
         working-directory: server
