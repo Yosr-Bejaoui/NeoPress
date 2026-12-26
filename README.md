@@ -42,7 +42,7 @@ Reading breaking news across Tunisian and international outlets usually means ju
 | --- | --- |
 | **Multilingual Clustering** | Vector-embedding pipeline (`embed:items` → `cluster:stories`) linking related Arabic, French, and English articles into coherent multi-source stories with a `>= 0.88` cosine similarity threshold. |
 | **Grounded Verification** | Deterministic checks (numbers, proper nouns/years, length, script, URLs) plus a verifier model pass and strict `summaryAllowed` publisher-terms gating — eliminating unverified text and copyright risk. |
-| **Automated Operations** | 6 GitHub Actions workflows handling 30-min RSS ingestion, clustering, cover-image enrichment, Pages deploys, deduplicated daily Telegram digests, 3-hour freshness monitoring, failure alerts, and PR CI checks. |
+| **Automated Operations** | 5 GitHub Actions workflows handling 30-min RSS ingestion, clustering, cover-image enrichment, Pages deploys, 3-hour freshness monitoring, and PR CI checks. |
 | **Security & Reliability** | Outbound image/article fetching validates `http`/`https`, inspects every redirect hop, blocks private/loopback/link-local IPs, and caps timeouts & response bytes. Static builds run automated leak checks before publishing. |
 
 ---
@@ -70,8 +70,7 @@ Both the React app and the static GitHub Pages site share one cohesive editorial
 | `fetch-feeds.yml` | Every 30 min (`7,37 * * * *`) | Ingests active RSS sources into MongoDB |
 | `embed-cluster.yml` | After `Fetch RSS feeds` | Embeds items, clusters stories, summarizes, enriches images, builds `site/dist` |
 | `deploy-site.yml` | After `Embed and cluster stories` | Enriches missing cover images, builds, and deploys to GitHub Pages |
-| `digest-telegram.yml` | Daily `17:00 UTC` | Posts top 8 Tunisia stories to Telegram with duplicate protection |
-| `freshness.yml` | Every 3 hours | Alerts if newest `FeedItem` > 3h or `Story` > 6h old |
+| `freshness.yml` | Every 3 hours | Verifies newest `FeedItem` <= 6h and `Story` <= 12h old |
 | `ci.yml` | Push / PR to `main` | Runs syntax checks, static leak checks, and production client build |
 
 ---
@@ -88,7 +87,7 @@ Both the React app and the static GitHub Pages site share one cohesive editorial
 ## Repository Structure
 
 ```text
-.github/workflows/   Scheduled pipeline, Pages deploy, Telegram digest, freshness & CI
+.github/workflows/   Scheduled pipeline, Pages deploy, freshness checks & CI
 client/              React 19 + Tailwind CSS public SPA & editorial newsroom dashboard
 docs/                Launch guide (LAUNCH.md) & README architecture/design visuals
 server/              Express API, Mongoose models, controllers, utils & pipeline scripts
@@ -106,7 +105,7 @@ render.yaml          Render web-service deployment blueprint
 | **Frontend & Admin** | React 19, React Router 7, Tailwind CSS, Axios, Lucide Icons |
 | **Backend API** | Node.js, Express 4, Helmet, CORS, Rate Limiting, Express Validator, JWT, bcryptjs, Winston |
 | **Data & AI** | MongoDB (Mongoose 8), Google Gemini (`@google/genai`) embeddings & grounded verification |
-| **DevOps** | GitHub Actions, GitHub Pages, Render, Telegram Bot API |
+| **DevOps** | GitHub Actions, GitHub Pages, Render |
 
 ---
 

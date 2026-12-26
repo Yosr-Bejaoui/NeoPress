@@ -112,21 +112,91 @@ export const decodeHtmlEntities = (raw) =>
     })
     .replace(/&([a-z]+);/gi, (match, name) => NAMED_ENTITIES[name.toLowerCase()] ?? match);
 
-export const extractOgImage = (html, pageUrl) => {
+const LOW_QUALITY_PATH_RE =
+  /(?:^|[/_.-])(favicon|apple-touch-icon|sprite|avatar|placeholder|no[-_]?image|default[-_]?(?:img|image|thumb|og|share)|spacer|blank|pixel|tracking|badge|logo[-_]?only)(?:$|[/_.-])|(?:\/logos?\/|\.(?:svg|ico)(?:$|[?#]))/i;
+
+const SMALL_DIM_SUFFIX_RE = /[-_](\d{2,3})x(\d{2,3})(?=\.(?:jpe?g|png|webp|avif)(?:$|[?#]))/i;
+
+export const isLowQualityImageUrl = (rawUrl) => {
+  const safe = safeExternalUrl(rawUrl);
+  if (!safe) return true;
+  let parsed;
+  try {
+    parsed = new URL(safe);
+  } catch {
+    return true;
+  }
+  const fullPath = `${parsed.pathname}${parsed.search}`;
+  if (LOW_QUALITY_PATH_RE.test(fullPath)) return true;
+
+  const suffixMatch = parsed.pathname.match(SMALL_DIM_SUFFIX_RE);
+  if (suffixMatch) {
+    const w = Number(suffixMatch[1]);
+    const h = Number(suffixMatch[2]);
+    if (w < 500 || h < 280) return true;
+  }
+
+  for (const param of ['w', 'width', 'resize']) {
+    const val = parsed.searchParams.get(param);
+    if (!val) continue;
+    const nums = val.match(/\d+/g);
+    if (nums && nums.length > 0) {
+      const w = Number(nums[0]);
+      if (Number.isFinite(w) && w > 0 && w < 500) return true;
+    }
+  }
+  for (const param of ['h', 'height']) {
+    const val = parsed.searchParams.get(param);
+    if (!val) continue;
+    const h = Number(val);
+    if (Number.isFinite(h) && h > 0 && h < 280) return true;
+  }
+
+  return false;
+};
+
+const extractMetaNumber = (html, prop) => {
   const patterns = [
-    /<meta[^>]+(?:property|name)=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image(?::secure_url)?["']/i,
-    /<meta[^>]+(?:property|name)=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']twitter:image(?::src)?["']/i
+    new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["'](\\d+)["']`, 'i'),
+    new RegExp(`<meta[^>]+content=["'](\\d+)["'][^>]+(?:property|name)=["']${prop}["']`, 'i')
   ];
-  for (const regex of patterns) {
-    const match = html.match(regex);
-    if (match && match[1]) {
+  for (const re of patterns) {
+    const m = html.match(re);
+    if (m && m[1]) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  return null;
+};
+
+export const extractOgImage = (html, pageUrl) => {
+  const ogWidth = extractMetaNumber(html, 'og:image:width');
+  const ogHeight = extractMetaNumber(html, 'og:image:height');
+  const ogDeclaredTooSmall =
+    (ogWidth !== null && ogWidth < 500) || (ogHeight !== null && ogHeight < 280);
+
+  const patterns = [
+    { re: /<meta[^>]+(?:property|name)=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/gi, isOg: true },
+    { re: /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image(?::secure_url)?["']/gi, isOg: true },
+    { re: /<meta[^>]+(?:property|name)=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/gi, isOg: false },
+    { re: /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']twitter:image(?::src)?["']/gi, isOg: false }
+  ];
+
+  const seen = new Set();
+  for (const { re, isOg } of patterns) {
+    if (isOg && ogDeclaredTooSmall) continue;
+    let match;
+    while ((match = re.exec(html)) !== null) {
+      if (!match[1]) continue;
       const candidate = decodeHtmlEntities(match[1].trim());
       try {
         const resolved = new URL(candidate, pageUrl).toString();
         const safe = safeExternalUrl(resolved);
-        if (safe && safe.length <= 1000) return safe;
+        if (!safe || safe.length > 1000 || seen.has(safe)) continue;
+        seen.add(safe);
+        if (isLowQualityImageUrl(safe)) continue;
+        return safe;
       } catch {
         continue;
       }

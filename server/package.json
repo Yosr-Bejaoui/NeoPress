@@ -24,10 +24,8 @@
     "enrich:images": "node scripts/enrichImages.js",
     "build:site": "node ../site/build.js",
     "check:site": "node ../site/check.js",
-    "digest:telegram": "node scripts/postDigest.js",
     "check:freshness": "node scripts/checkFreshness.js",
     "check:live": "node scripts/checkLive.js",
-    "alert:failure": "node scripts/sendAlert.js",
     "logs": "tail -f logs/combined.log",
     "logs:error": "tail -f logs/error.log",
     "generate:ssl": "node scripts/generate-ssl-certs.js"

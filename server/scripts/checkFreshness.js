@@ -2,16 +2,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import Alert from '../models/Alert.js';
 import FeedItem from '../models/FeedItem.js';
 import Story from '../models/Story.js';
-import { escapeTelegramHtml, sendRateLimitedAlert } from '../utils/telegram.js';
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 dotenv.config({ path: path.join(serverDir, '.env') });
 
-const FEED_MAX_AGE_MS = 3 * 60 * 60 * 1000;
-const STORY_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const FEED_MAX_HOURS = Number(process.env.FRESHNESS_FEED_MAX_HOURS) || 6;
+const STORY_MAX_HOURS = Number(process.env.FRESHNESS_STORY_MAX_HOURS) || 12;
+const FEED_MAX_AGE_MS = FEED_MAX_HOURS * 60 * 60 * 1000;
+const STORY_MAX_AGE_MS = STORY_MAX_HOURS * 60 * 60 * 1000;
 
 const run = async () => {
   if (!process.env.MONGODB_URI) {
@@ -37,13 +37,13 @@ const run = async () => {
       const hours = Number.isFinite(itemAgeMs)
         ? (itemAgeMs / 3600000).toFixed(1)
         : 'none';
-      problems.push(`newest FeedItem age: ${hours}h (limit 3h)`);
+      problems.push(`newest FeedItem age: ${hours}h (limit ${FEED_MAX_HOURS}h)`);
     }
     if (storyAgeMs > STORY_MAX_AGE_MS) {
       const hours = Number.isFinite(storyAgeMs)
         ? (storyAgeMs / 3600000).toFixed(1)
         : 'none';
-      problems.push(`newest Story age: ${hours}h (limit 6h)`);
+      problems.push(`newest Story age: ${hours}h (limit ${STORY_MAX_HOURS}h)`);
     }
 
     if (problems.length === 0) {
@@ -53,19 +53,7 @@ const run = async () => {
       return;
     }
 
-    const message = `⚠️ <b>Freshness check failed</b>\n${problems
-      .map((p) => `• ${escapeTelegramHtml(p)}`)
-      .join('\n')}`;
     console.error(`Freshness FAILED: ${problems.join('; ')}`);
-
-    await sendRateLimitedAlert({
-      AlertModel: Alert,
-      workflow: 'freshness-check',
-      text: message,
-      botToken: process.env.TELEGRAM_BOT_TOKEN,
-      chatId: process.env.TELEGRAM_ALERT_CHAT_ID,
-      now
-    });
     process.exitCode = 1;
   } finally {
     await mongoose.disconnect();

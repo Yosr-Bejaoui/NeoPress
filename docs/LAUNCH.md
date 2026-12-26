@@ -39,12 +39,9 @@ Create a `CNAME` record:
 Set these in **Settings → Secrets and variables → Actions**.
 
 ### Secrets
-- `MONGODB_URI` — MongoDB connection string used by fetch, embed/cluster, summarize, build, digest, and freshness jobs.
+- `MONGODB_URI` — MongoDB connection string used by fetch, embed/cluster, summarize, build, and freshness jobs.
 - `GEMINI_API_KEY` — Google Gemini API key for embeddings and grounded summaries.
 - `CONTACT_EMAIL` — Contact/corrections email displayed on the public Contact page (`mailto:`).
-- `TELEGRAM_BOT_TOKEN` — Bot token used for the daily digest and failure alerts.
-- `TELEGRAM_CHAT_ID` — Destination chat/channel ID for the daily digest.
-- `TELEGRAM_ALERT_CHAT_ID` — Destination chat ID for pipeline failure and freshness alerts.
 - `ANALYTICS_SNIPPET_URL` — (Optional) Plausible/Umami-style script URL; omit to disable analytics.
 - `ANALYTICS_DOMAIN` — (Optional) Domain attribute for the analytics snippet.
 
@@ -57,5 +54,4 @@ Set these in **Settings → Secrets and variables → Actions**.
 ## 5. Pre-launch verification
 1. Trigger **Deploy public site to GitHub Pages** manually once.
 2. Run `cd server && npm run check:live -- <published-url>` and confirm every row is `PASS`.
-3. Verify the Telegram digest dry-run (`npm run digest:telegram -- --dry-run`) before enabling live posts.
-4. Set `SITE_NOINDEX=false` when ready to allow indexing, then redeploy.
+3. Confirm `SITE_NOINDEX` is `false` (workflow default) when ready for search engine indexing, then redeploy.

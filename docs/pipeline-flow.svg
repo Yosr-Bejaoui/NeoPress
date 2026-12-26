@@ -74,12 +74,12 @@
   <!-- Bottom Observability Row -->
   <g transform="translate(36, 184)">
     <rect width="332" height="48" rx="8" fill="#141413" stroke="#2D2C28"/>
-    <text x="16" y="22" class="mono" font-size="10" fill="#FBBF24">DAILY DIGEST · 17:00 UTC</text>
-    <text x="16" y="37" class="sans" font-size="11" fill="#A8A29E">Top 8 Tunisia stories posted to Telegram (deduplicated)</text>
+    <text x="16" y="22" class="mono" font-size="10" fill="#FBBF24">STATIC SAFETY CHECKS</text>
+    <text x="16" y="37" class="sans" font-size="11" fill="#A8A29E">Blocks IDs, snippets, unverified text &amp; secrets in dist</text>
 
     <rect x="358" y="0" width="332" height="48" rx="8" fill="#141413" stroke="#2D2C28"/>
     <text x="374" y="22" class="mono" font-size="10" fill="#34D399">FRESHNESS MONITOR · EVERY 3H</text>
-    <text x="374" y="37" class="sans" font-size="11" fill="#A8A29E">Alerts if newest FeedItem &gt; 3h or Story &gt; 6h old</text>
+    <text x="374" y="37" class="sans" font-size="11" fill="#A8A29E">Checks newest FeedItem ≤ 6h and Story ≤ 12h old</text>
 
     <rect x="716" y="0" width="332" height="48" rx="8" fill="#141413" stroke="#2D2C28"/>
     <text x="732" y="22" class="mono" font-size="10" fill="#8BB2FF">CI &amp; FULL-STACK ADMIN</text>

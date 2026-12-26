@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Bookmark, Check, Share2 } from 'lucide-react';
-import { getRealArticleImage, isValidHttpUrl } from '../utils/storyImages';
+import {
+  getRealArticleImage,
+  isAcceptableImageQuality,
+  isLowQualityImageUrl,
+  isValidHttpUrl,
+} from '../utils/storyImages';
 import { NeoPressMark } from './NeoPressMark';
 import { storyService } from '../services/api';
 import {
@@ -53,7 +58,12 @@ const ArticleCard = ({
 
     if (article?.isPipelineStory && article?.storyId && !initial) {
       storyService.getStoryImage(article.storyId).then((resolvedUrl) => {
-        if (active && resolvedUrl && isValidHttpUrl(resolvedUrl)) {
+        if (
+          active &&
+          resolvedUrl &&
+          isValidHttpUrl(resolvedUrl) &&
+          !isLowQualityImageUrl(resolvedUrl)
+        ) {
           setImageSrc(resolvedUrl);
           setImageFailed(false);
         }
@@ -74,6 +84,19 @@ const ArticleCard = ({
 
   const handleImageError = () => {
     setImageFailed(true);
+    setImageLoaded(true);
+  };
+
+  const handleImageLoad = (e) => {
+    const thresholds =
+      mode === 'lead'
+        ? { minWidth: 640, minHeight: 340, minRatio: 0.95, maxRatio: 2.5 }
+        : mode === 'horizontal'
+          ? { minWidth: 220, minHeight: 140, minRatio: 0.7, maxRatio: 2.8 }
+          : { minWidth: 420, minHeight: 220, minRatio: 0.85, maxRatio: 2.6 };
+    if (!isAcceptableImageQuality(e.currentTarget, thresholds)) {
+      setImageFailed(true);
+    }
     setImageLoaded(true);
   };
 
@@ -167,7 +190,7 @@ const ArticleCard = ({
             alt={article.title || 'Article photo'}
             loading={eager ? 'eager' : 'lazy'}
             referrerPolicy="no-referrer"
-            onLoad={() => setImageLoaded(true)}
+            onLoad={handleImageLoad}
             onError={handleImageError}
             className={`w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.03] ${
               imageLoaded ? 'opacity-100' : 'opacity-0'

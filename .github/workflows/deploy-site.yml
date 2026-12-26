@@ -29,8 +29,6 @@ jobs:
       SITE_BASE_PATH: ${{ vars.SITE_BASE_PATH || '/NeoPress/' }}
       SITE_CNAME: ${{ vars.SITE_CNAME }}
       SITE_NOINDEX: ${{ vars.SITE_NOINDEX || 'false' }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,10 +48,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
-      - name: Send failure alert
-        if: failure()
-        run: npm run alert:failure
-        working-directory: server
 
   deploy:
     needs: build
@@ -64,25 +58,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-      - name: Send failure alert
-        if: failure()
-        uses: actions/checkout@v7
-      - name: Setup Node for alert
-        if: failure()
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-      - name: Install server deps for alert
-        if: failure()
-        run: npm ci
-        working-directory: server
-      - name: Notify failure
-        if: failure()
-        env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
-        run: npm run alert:failure
-        working-directory: server

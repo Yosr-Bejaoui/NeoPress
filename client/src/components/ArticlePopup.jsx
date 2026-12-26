@@ -12,7 +12,13 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { storyService } from '../services/api';
-import { getArticleImage, getFallbackArticleImage, isValidHttpUrl } from '../utils/storyImages';
+import {
+  getArticleImage,
+  getFallbackArticleImage,
+  isAcceptableImageQuality,
+  isLowQualityImageUrl,
+  isValidHttpUrl,
+} from '../utils/storyImages';
 import {
   copyTextToClipboard,
   formatRelativeTime,
@@ -237,7 +243,12 @@ const ArticlePopup = ({
           setPreviewDisplayLang(preview.displayLanguage);
         }
         setPreviewTranslated(preview?.translated === true);
-        if (preview?.imageUrl && isValidHttpUrl(preview.imageUrl) && !isValidHttpUrl(article.image)) {
+        if (
+          preview?.imageUrl &&
+          isValidHttpUrl(preview.imageUrl) &&
+          !isLowQualityImageUrl(preview.imageUrl) &&
+          !isValidHttpUrl(article.image)
+        ) {
           setDisplayImage(preview.imageUrl);
           if (onStoryUpdated) {
             onStoryUpdated(article.id, { image: preview.imageUrl });
@@ -606,13 +617,20 @@ const ArticlePopup = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                       loading="eager"
-                      onError={(e) => {
-                        const fallback = getFallbackArticleImage(article);
-                        if (e.currentTarget.src !== fallback) {
-                          e.currentTarget.src = fallback;
-                        } else {
+                      onLoad={(e) => {
+                        if (
+                          !isAcceptableImageQuality(e.currentTarget, {
+                            minWidth: 600,
+                            minHeight: 320,
+                            minRatio: 0.9,
+                            maxRatio: 2.5,
+                          })
+                        ) {
                           setImageHidden(true);
                         }
+                      }}
+                      onError={() => {
+                        setImageHidden(true);
                       }}
                     />
                   </div>

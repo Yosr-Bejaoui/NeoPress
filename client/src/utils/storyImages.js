@@ -137,9 +137,62 @@ export function getFallbackArticleImage(article) {
   return pool[index];
 }
 
+const LOW_QUALITY_PATH_RE =
+  /(?:^|[/_.-])(favicon|apple-touch-icon|sprite|avatar|placeholder|no[-_]?image|default[-_]?(?:img|image|thumb|og|share)|spacer|blank|pixel|tracking|badge|logo[-_]?only)(?:$|[/_.-])|(?:\/logos?\/|\.(?:svg|ico)(?:$|[?#]))/i;
+
+const SMALL_DIM_SUFFIX_RE = /[-_](\d{2,3})x(\d{2,3})(?=\.(?:jpe?g|png|webp|avif)(?:$|[?#]))/i;
+
+export function isLowQualityImageUrl(url) {
+  if (!isSafeImageUrl(url)) return true;
+  let parsed;
+  try {
+    parsed = new URL(url, window.location.origin);
+  } catch {
+    return true;
+  }
+  const fullPath = `${parsed.pathname}${parsed.search}`;
+  if (LOW_QUALITY_PATH_RE.test(fullPath)) return true;
+
+  const suffixMatch = parsed.pathname.match(SMALL_DIM_SUFFIX_RE);
+  if (suffixMatch) {
+    const w = Number(suffixMatch[1]);
+    const h = Number(suffixMatch[2]);
+    if (w < 500 || h < 280) return true;
+  }
+
+  for (const param of ['w', 'width', 'resize']) {
+    const val = parsed.searchParams.get(param);
+    if (!val) continue;
+    const nums = val.match(/\d+/g);
+    if (nums && nums.length > 0) {
+      const w = Number(nums[0]);
+      if (Number.isFinite(w) && w > 0 && w < 500) return true;
+    }
+  }
+  for (const param of ['h', 'height']) {
+    const val = parsed.searchParams.get(param);
+    if (!val) continue;
+    const h = Number(val);
+    if (Number.isFinite(h) && h > 0 && h < 280) return true;
+  }
+  return false;
+}
+
+export function isAcceptableImageQuality(
+  imgEl,
+  { minWidth = 420, minHeight = 220, minRatio = 0.85, maxRatio = 2.6 } = {}
+) {
+  if (!imgEl) return false;
+  const w = imgEl.naturalWidth || 0;
+  const h = imgEl.naturalHeight || 0;
+  if (w < minWidth || h < minHeight) return false;
+  const ratio = w / h;
+  return ratio >= minRatio && ratio <= maxRatio;
+}
+
 export function getRealArticleImage(article) {
   const candidate = article?.image || article?.imageUrl || article?.thumbnail;
-  if (isSafeImageUrl(candidate)) {
+  if (isSafeImageUrl(candidate) && !isLowQualityImageUrl(candidate)) {
     return candidate;
   }
   return null;
